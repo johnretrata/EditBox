@@ -1,0 +1,14 @@
+build/
+versoes/
+.venv/
+python/
+ferramentas/
+config.json
+EXPORT/
+__pycache__/
+
+# nunca enviar logins
+rclone.conf
+*.conf
+*.token
+.env

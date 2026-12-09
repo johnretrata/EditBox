@@ -1,0 +1,137 @@
+"""Base de todas as abas do Kit.
+
+Para criar uma aba nova:
+  1. Crie um arquivo em editbox/modulos/ com uma classe que herda de Modulo.
+  2. Defina NOME, ICONE e DESCRICAO, e monte a tela em montar().
+  3. Adicione a classe na lista MODULOS em editbox/modulos/__init__.py.
+"""
+
+from PySide6.QtCore import QThread, Signal
+from PySide6.QtWidgets import QFrame, QHBoxLayout, QLabel, QPushButton, QVBoxLayout, QWidget
+
+from ..core import ferramentas
+
+
+class Modulo(QWidget):
+    NOME = "Sem nome"
+    ICONE = "•"
+    DESCRICAO = ""
+
+    def __init__(self, parent=None):
+        super().__init__(parent)
+        self.layout_raiz = QVBoxLayout(self)
+        self.layout_raiz.setContentsMargins(28, 24, 28, 20)
+        self.layout_raiz.setSpacing(14)
+
+        titulo = QLabel(self.NOME)
+        titulo.setObjectName("titulo")
+        sub = QLabel(self.DESCRICAO)
+        sub.setObjectName("subtitulo")
+        sub.setWordWrap(True)
+        self.layout_raiz.addWidget(titulo)
+        self.layout_raiz.addWidget(sub)
+
+        self.montar()
+
+    def montar(self):
+        """Cada aba monta a própria tela aqui."""
+
+    def ocupado(self) -> bool:
+        """Retorne True enquanto houver trabalho em andamento (o app pergunta antes de fechar)."""
+        return False
+
+    def ao_fechar(self):
+        """Chamado quando o app fecha (pare processos aqui)."""
+
+
+def cartao(*widgets_ou_layouts, horizontal=False) -> QFrame:
+    """Caixa com borda arredondada para agrupar controles."""
+    frame = QFrame()
+    frame.setObjectName("cartao")
+    lay = QHBoxLayout(frame) if horizontal else QVBoxLayout(frame)
+    lay.setContentsMargins(16, 14, 16, 14)
+    lay.setSpacing(10)
+    for item in widgets_ou_layouts:
+        if isinstance(item, QWidget):
+            lay.addWidget(item)
+        else:
+            lay.addLayout(item)
+    return frame
+
+
+def rotulo(texto: str) -> QLabel:
+    r = QLabel(texto)
+    r.setObjectName("rotulo")
+    return r
+
+
+class _BaixaFerramentas(QThread):
+    progresso = Signal(str)
+    terminou = Signal(str)  # mensagem de erro, ou "" se deu certo
+
+    def __init__(self, nomes):
+        super().__init__()
+        self.nomes = nomes
+
+    def run(self):
+        try:
+            for nome in self.nomes:
+                funcao, texto = ferramentas.DOWNLOADS[nome]
+                funcao(lambda p, t=texto: self.progresso.emit(f"Baixando {t}… {p}%"))
+            self.terminou.emit("")
+        except Exception as e:  # rede, antivírus, disco cheio…
+            self.terminou.emit(str(e))
+
+
+class AvisoFerramentas(QFrame):
+    """Faixa amarela que aparece quando falta yt-dlp, ffmpeg ou rclone, com botão para baixar.
+
+    Use self.caminhos["ffmpeg"] etc. depois de checar(). O sinal `mudou` avisa quando algo foi baixado.
+    """
+
+    mudou = Signal()
+
+    def __init__(self, nomes: list[str], parent=None):
+        super().__init__(parent)
+        self.nomes = nomes
+        self.caminhos = {}
+        self.setObjectName("aviso")
+        la = QHBoxLayout(self)
+        la.setContentsMargins(14, 10, 14, 10)
+        self.txt = QLabel()
+        self.txt.setWordWrap(True)
+        self.btn = QPushButton("Baixar agora")
+        self.btn.setObjectName("primario")
+        self.btn.clicked.connect(self._baixar)
+        la.addWidget(self.txt, 1)
+        la.addWidget(self.btn)
+        self.checar()
+
+    def checar(self) -> bool:
+        self.caminhos = {n: ferramentas.localizar(n) for n in self.nomes}
+        faltam = self.faltando()
+        if faltam:
+            nomes = " e ".join(faltam)
+            self.txt.setText(f"<b>Falta {nomes}.</b> Esta ferramenta precisa "
+                             f"{'deles' if len(faltam) > 1 else 'dele'}. Clique em <b>Baixar agora</b> "
+                             "(só na primeira vez, nada é instalado no Windows).")
+        self.setVisible(bool(faltam))
+        return not faltam
+
+    def faltando(self):
+        return [n for n in self.nomes if not self.caminhos.get(n)]
+
+    def _baixar(self):
+        self.btn.setEnabled(False)
+        self._thread = _BaixaFerramentas(self.faltando())
+        self._thread.progresso.connect(self.txt.setText)
+        self._thread.terminou.connect(self._pronto)
+        self._thread.start()
+
+    def _pronto(self, erro):
+        self.btn.setEnabled(True)
+        self.checar()
+        if erro:
+            self.txt.setText(f"<b>Não deu certo:</b> {erro}<br>Verifique a internet ou o antivírus e tente de novo.")
+            self.setVisible(True)
+        self.mudou.emit()

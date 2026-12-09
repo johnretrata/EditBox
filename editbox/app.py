@@ -1,0 +1,123 @@
+"""Janela principal: menu lateral com as abas e a área da aba escolhida."""
+
+import sys
+import time
+
+from PySide6.QtCore import QElapsedTimer, QSize, Qt
+from PySide6.QtWidgets import (
+    QApplication, QHBoxLayout, QLabel, QListWidget, QListWidgetItem, QMainWindow, QMessageBox, QStackedWidget,
+    QSplashScreen, QVBoxLayout, QWidget,
+)
+
+from . import APP_IDEALIZADOR, APP_NOME, APP_VERSAO
+from .core.marca import desenhar_icone, icone_app, tela_abertura
+from .core.tema import QSS
+from .modulos import MODULOS
+
+
+class JanelaPrincipal(QMainWindow):
+    def __init__(self):
+        super().__init__()
+        self.setWindowTitle(f"{APP_NOME}  ·  por {APP_IDEALIZADOR}")
+        self.setWindowIcon(icone_app())
+        self.resize(1100, 700)
+        self.setMinimumSize(860, 560)
+
+        raiz = QWidget()
+        raiz.setObjectName("raiz")
+        lay = QHBoxLayout(raiz)
+        lay.setContentsMargins(0, 0, 0, 0)
+        lay.setSpacing(0)
+
+        lateral = QWidget()
+        lateral.setFixedWidth(210)
+        ll = QVBoxLayout(lateral)
+        ll.setContentsMargins(0, 16, 0, 0)
+        ll.setSpacing(0)
+        marca = QWidget()
+        lm = QHBoxLayout(marca)
+        lm.setContentsMargins(14, 0, 12, 14)
+        lm.setSpacing(10)
+        logo = QLabel()
+        logo.setPixmap(_nitido(desenhar_icone, 30, self))
+        nome = QLabel(APP_NOME)
+        nome.setObjectName("marca")
+        lm.addWidget(logo)
+        lm.addWidget(nome, 1)
+        self.menu = QListWidget()
+        self.menu.setObjectName("menu")
+        self.menu.setIconSize(QSize(18, 18))
+        assinatura = QLabel(f"idealizado por<br><b>{APP_IDEALIZADOR}</b>")
+        assinatura.setObjectName("assinatura")
+        versao = QLabel(f"versão {APP_VERSAO}")
+        versao.setObjectName("versao")
+        lateral.setStyleSheet("background: #1f232b;")
+        ll.addWidget(marca)
+        ll.addWidget(self.menu, 1)
+        ll.addWidget(assinatura)
+        ll.addWidget(versao)
+
+        self.paginas = QStackedWidget()
+        self.modulos = []
+        for classe in MODULOS:
+            pagina = classe()
+            self.modulos.append(pagina)
+            self.paginas.addWidget(pagina)
+            QListWidgetItem(f"{classe.ICONE}   {classe.NOME}", self.menu)
+
+        self.menu.currentRowChanged.connect(self.paginas.setCurrentIndex)
+        self.menu.setCurrentRow(0)
+
+        lay.addWidget(lateral)
+        lay.addWidget(self.paginas, 1)
+        self.setCentralWidget(raiz)
+
+    def closeEvent(self, evento):
+        if any(m.ocupado() for m in self.modulos):
+            r = QMessageBox.question(self, "Trabalho em andamento",
+                                     "Ainda tem coisa rodando (download ou conversão). Fechar mesmo assim?")
+            if r != QMessageBox.Yes:
+                evento.ignore()
+                return
+        for m in self.modulos:
+            m.ao_fechar()
+        evento.accept()
+
+
+def _nitido(desenho, lado, widget):
+    """Desenha na resolução real da tela (fica nítido em telas com zoom de 125%, 150%…)."""
+    fator = widget.devicePixelRatioF() if widget else 1.0
+    pm = desenho(int(lado * fator))
+    pm.setDevicePixelRatio(fator)
+    return pm
+
+
+def main():
+    if sys.platform == "win32":
+        # faz o Windows mostrar o ícone do app na barra de tarefas (e não o do Python)
+        import ctypes
+        ctypes.windll.shell32.SetCurrentProcessExplicitAppUserModelID(f"johnretrata.{APP_NOME}")
+    QApplication.setHighDpiScaleFactorRoundingPolicy(Qt.HighDpiScaleFactorRoundingPolicy.PassThrough)
+    app = QApplication(sys.argv)
+    app.setApplicationName(APP_NOME)
+    app.setWindowIcon(icone_app())
+    app.setStyle("Fusion")
+    app.setStyleSheet(QSS)
+
+    fator = app.primaryScreen().devicePixelRatio()
+    arte = tela_abertura(fator)
+    arte.setDevicePixelRatio(fator)
+    abertura = QSplashScreen(arte, Qt.WindowStaysOnTopHint)
+    abertura.setAttribute(Qt.WA_TranslucentBackground)
+    abertura.show()
+    app.processEvents()
+    relogio = QElapsedTimer()
+    relogio.start()
+
+    janela = JanelaPrincipal()
+    while relogio.elapsed() < 1200:  # tempo mínimo para a tela de abertura não piscar
+        app.processEvents()
+        time.sleep(0.02)
+    janela.show()
+    abertura.finish(janela)
+    sys.exit(app.exec())
