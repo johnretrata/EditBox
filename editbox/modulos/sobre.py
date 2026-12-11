@@ -6,15 +6,18 @@ from urllib.parse import quote
 from PySide6.QtCore import Qt, QUrl
 from PySide6.QtGui import QDesktopServices, QGuiApplication
 from PySide6.QtWidgets import (
-    QComboBox, QHBoxLayout, QLabel, QLineEdit, QPlainTextEdit, QPushButton, QVBoxLayout,
+    QCheckBox, QComboBox, QHBoxLayout, QLabel, QLineEdit, QPlainTextEdit, QPushButton, QVBoxLayout,
 )
 
 from .. import (
     APP_IDEALIZADOR, APP_NOME, APP_SLOGAN, APP_VERSAO, EMAIL_SUGESTOES, LINK_GITHUB, LINK_KOFI, LINK_PIX,
 )
-from ..core.marca import desenhar_icone
-from .base import Modulo, cartao
+from ..core.config import config
 from ..core.idioma import IDIOMA, tr
+from ..core.marca import desenhar_icone
+from .atualizar import BuscaVersao, JanelaAtualizacao
+from .base import Modulo, cartao
+
 
 def tipos():
     return [tr("Sugestão de ferramenta ou melhoria"), tr("Encontrei um problema"), tr("Só queria dizer obrigado")]
@@ -53,6 +56,22 @@ class Sobre(Modulo):
         topo.setSpacing(14)
         topo.addWidget(logo)
         topo.addWidget(info, 1)
+
+        # --- atualizações
+        self._busca = None
+        self.btn_atualizar = QPushButton(tr("Buscar atualizações"))
+        self.btn_atualizar.clicked.connect(self.buscar_atualizacao)
+        self.lb_atualizacao = QLabel()
+        self.lb_atualizacao.setObjectName("rotulo")
+        self.ck_avisar = QCheckBox(tr("Avisar quando sair versão nova"))
+        self.ck_avisar.setChecked(bool(config.get("buscar_atualizacoes", True)))
+        self.ck_avisar.toggled.connect(lambda v: config.set("buscar_atualizacoes", v))
+        col_atu = QVBoxLayout()
+        col_atu.setSpacing(6)
+        col_atu.addWidget(self.btn_atualizar)
+        col_atu.addWidget(self.lb_atualizacao)
+        col_atu.addWidget(self.ck_avisar)
+        topo.addLayout(col_atu)
         self.layout_raiz.addWidget(cartao(topo))
 
         # --- apoio
@@ -117,6 +136,27 @@ class Sobre(Modulo):
         col.addWidget(self.lb_status)
         self.layout_raiz.addWidget(cartao(col), 1)
         self._atualizar()
+
+    # ------------------------------------------------------- atualizações
+    def buscar_atualizacao(self):
+        self.btn_atualizar.setEnabled(False)
+        self.lb_atualizacao.setText(tr("Procurando…"))
+        self._busca = BuscaVersao()
+        self._busca.achou.connect(self._resultado)
+        self._busca.falhou.connect(self._sem_resposta)
+        self._busca.start()
+
+    def _resultado(self, versao):
+        self.btn_atualizar.setEnabled(True)
+        if versao.mais_nova:
+            self.lb_atualizacao.setText(tr("Versão {v} disponível!", v=versao.numero))
+            JanelaAtualizacao(versao, self).exec()
+        else:
+            self.lb_atualizacao.setText(tr("Você já tem a versão mais nova ✓"))
+
+    def _sem_resposta(self, _erro):
+        self.btn_atualizar.setEnabled(True)
+        self.lb_atualizacao.setText(tr("Não deu para verificar agora (sem internet?)"))
 
     # ------------------------------------------------------------ envio
     def _atualizar(self):

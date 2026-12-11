@@ -38,7 +38,9 @@ Onde o app guarda as coisas:
 - **Instalado:** configurações e ferramentas em `%LOCALAPPDATA%\EditBox`, vídeos em `Vídeos\EditBox`.
 - **Portátil** (o .zip, ou rodando pelo INICIAR.bat): tudo dentro da pasta do app. O que define isso é o arquivo `portatil.txt` ao lado do `EditBox.exe`.
 
-Para lançar uma versão nova: mude `APP_VERSAO` em `editbox\__init__.py` e rode o GERAR_VERSOES.bat. O instalador novo atualiza o que já está instalado.
+Para lançar uma versão nova: mude `APP_VERSAO` em `editbox\__init__.py`, rode o GERAR_VERSOES.bat e crie uma Release no GitHub com a tag `vX.Y.Z` e os dois arquivos de `versoes\`. O instalador novo atualiza o que já está instalado.
+
+**Buscar atualizações:** o app consulta a última Release do GitHub (no máximo 1 vez por dia, ao abrir; dá para desligar na aba Sobre, que também tem o botão "Buscar atualizações"). Na versão instalada, "Baixar e instalar" baixa o `-Instalador.exe` da Release e roda. Na portátil, abre a página da Release. Por isso os nomes dos arquivos têm que continuar `...-Instalador.exe` e `...-Portatil.zip`.
 
 ## O que mudou em relação aos .bat
 
@@ -66,6 +68,7 @@ editbox/
     tema.py            cores e visual
     marca.py           ícone e tela de abertura (desenhados por código)
     config.py          configurações salvas
+    atualizacao.py     busca versão nova nas Releases do GitHub
     idioma.py          idioma da interface (tr("texto"))
     traducoes.py       textos em inglês e espanhol
     ferramentas.py     acha e baixa yt-dlp / ffmpeg / rclone
@@ -81,7 +84,7 @@ editbox/
     fila.py            tabela de fila com progresso
     lote.py            base das abas de arrastar arquivos (Converter, WAV)
     baixar_video.py    converter.py    extrair_wav.py    google_drive.py
-    transcrever.py     sobre.py
+    transcrever.py     sobre.py     atualizar.py (janela de versão nova)
 ```
 
 ## Apoio e sugestões
