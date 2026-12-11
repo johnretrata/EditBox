@@ -45,10 +45,6 @@ Na primeira vez que uma aba precisar, o app oferece baixar o **yt-dlp**, o **ffm
 
 > O Windows pode mostrar "O Windows protegeu o computador", porque o programa ainda não tem assinatura digital paga. Clique em **Mais informações** e depois em **Executar assim mesmo**.
 
-### Rodar pelo código
-
-Windows 10/11: baixe o código e dê dois cliques em `INICIAR.bat`. Ele baixa um Python portátil dentro da pasta e abre o app. Para gerar o instalador e o .zip, rode `GERAR_VERSOES.bat`. Mais detalhes no [LEIA-ME.md](LEIA-ME.md).
-
 ---
 
 ## 🇺🇸 English
@@ -79,10 +75,6 @@ From the [Releases](../../releases/latest) page, download either:
 The first time a tab needs **yt-dlp**, **ffmpeg** or **rclone**, the app offers a one-click download. Nothing is installed system-wide.
 
 > Windows SmartScreen may warn about an unrecognized app because the program isn't code-signed yet. Click **More info**, then **Run anyway**.
-
-### Run from source
-
-On Windows 10/11, download the code and double-click `INICIAR.bat`. It fetches a portable Python into the folder and starts the app. Run `GERAR_VERSOES.bat` to build the installer and the portable zip.
 
 ### Add a tool (tab)
 
