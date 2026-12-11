@@ -7,6 +7,8 @@ se você já fez login pelo .bat, o app já entra conectado.
 import re
 from dataclasses import dataclass
 
+from .idioma import tr
+
 REMOTE = "gdrive"
 
 _ARQUIVO = re.compile(r"(?:file/d/|[?&]id=)([a-zA-Z0-9_-]{15,})")
@@ -82,7 +84,7 @@ def ler_listagem(saida: str):
 
 def tamanho_legivel(n: int) -> str:
     if n < 0:
-        return "pasta"
+        return tr("pasta")
     for un in ("B", "KB", "MB", "GB"):
         if n < 1024:
             return f"{n:.0f} {un}" if un == "B" else f"{n:.1f} {un}"

@@ -3,11 +3,13 @@
 import re
 from dataclasses import dataclass
 
+from .idioma import tr
+
 QUALIDADES = {
-    "melhor": "Melhor qualidade em H.264 (Premiere)",
-    "1080": "Até 1080p em H.264",
-    "720": "Até 720p em H.264",
-    "wav": "Só o áudio (WAV 48 kHz)",
+    "melhor": tr("Melhor qualidade em H.264 (Premiere)"),
+    "1080": tr("Até 1080p em H.264"),
+    "720": tr("Até 720p em H.264"),
+    "wav": tr("Só o áudio (WAV 48 kHz)"),
 }
 
 _TEMPO = re.compile(r"^\d+(:\d{1,2}){0,2}(\.\d+)?$")
@@ -57,8 +59,8 @@ class Pedido:
 
     def descricao_corte(self) -> str:
         if not self.tem_corte:
-            return "Inteiro"
-        return f"{self.inicio.strip() or 'início'} → {self.fim.strip() or 'fim'}"
+            return tr("Inteiro")
+        return f"{self.inicio.strip() or tr('início')} → {self.fim.strip() or tr('fim')}"
 
 
 def montar_comando(pedido: Pedido, ytdlp: str, pasta_saida: str, ffmpeg: str | None = None) -> list[str]:
@@ -100,6 +102,27 @@ def montar_comando(pedido: Pedido, ytdlp: str, pasta_saida: str, ffmpeg: str | N
     return args
 
 
+def comando_para_transcrever(link: str, ytdlp: str, pasta_saida: str, ffmpeg: str | None = None) -> list[str]:
+    """Baixa o vídeo em até 720p para transcrever (e para o LosslessCut abrir junto com o .llc).
+
+    O nome final vem do próprio yt-dlp (--print after_move:filepath), então não depende de adivinhar
+    como o título foi limpo (o problema do TRANSCREVER.BAT). Sem recodificar: o LosslessCut e o Whisper
+    leem qualquer formato, então juntar em MP4 basta e é bem mais rápido.
+    """
+    args = [
+        ytdlp, "--no-playlist", "--newline", "--progress", "--encoding", "utf-8", "--windows-filenames",
+        "-P", pasta_saida,
+        "--print", "before_dl:KITTITULO %(title)s",
+        "--print", "after_move:KITARQUIVO %(filepath)s",
+        "--progress-template",
+        "download:KITPROG %(progress._percent_str)s|%(progress._speed_str)s|%(progress._eta_str)s",
+        "-S", "vcodec:h264,res:720,acodec:m4a", "--merge-output-format", "mp4",
+    ]
+    if ffmpeg:
+        args += ["--ffmpeg-location", ffmpeg]
+    return args + ["-o", "%(title).100s [%(id)s].%(ext)s", "--", link]
+
+
 @dataclass
 class Evento:
     tipo: str          # "titulo", "progresso", "arquivo", "erro", "fase", "texto"
@@ -130,5 +153,5 @@ def ler_linha(linha: str) -> Evento:
     if linha.startswith("ERROR:"):
         return Evento("erro", linha[6:].strip())
     if linha.startswith(("[VideoConvertor]", "[ExtractAudio]", "[Merger]", "[FixupM3u8]")):
-        return Evento("fase", "Convertendo…")
+        return Evento("fase", tr("Convertendo…"))
     return Evento("texto", linha)

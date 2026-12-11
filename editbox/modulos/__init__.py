@@ -7,10 +7,14 @@ from .baixar_video import BaixarVideo
 from .converter import ConverterVideos
 from .extrair_wav import ExtrairWav
 from .google_drive import GoogleDrive
+from .sobre import Sobre
+from .transcrever import Transcrever
 
 MODULOS = [
     BaixarVideo,
     ConverterVideos,
     ExtrairWav,
     GoogleDrive,
+    Transcrever,
+    Sobre,
 ]

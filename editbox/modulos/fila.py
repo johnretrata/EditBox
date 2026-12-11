@@ -11,6 +11,7 @@ from PySide6.QtWidgets import (
 )
 
 from ..core import tema
+from ..core.idioma import tr
 
 CORES = {"ok": tema.OK, "erro": tema.ERRO, "parado": tema.TEXTO_SUAVE}
 
@@ -22,7 +23,7 @@ class TabelaFila(QTableWidget):
         super().__init__(0, len(colunas) + 2, parent)
         self.itens = []
         self.n = len(colunas)
-        self.setHorizontalHeaderLabels([c for c, _ in colunas] + ["PROGRESSO", "STATUS"])
+        self.setHorizontalHeaderLabels([c for c, _ in colunas] + [tr("PROGRESSO"), tr("STATUS")])
         self.verticalHeader().hide()
         self.setShowGrid(False)
         self.setAlternatingRowColors(True)
@@ -55,7 +56,7 @@ class TabelaFila(QTableWidget):
         lc.setContentsMargins(8, 0, 8, 0)
         lc.addWidget(barra)
         self.setCellWidget(r, self.n, caixa)
-        self.setItem(r, self.n + 1, QTableWidgetItem("Na fila"))
+        self.setItem(r, self.n + 1, QTableWidgetItem(tr("Na fila")))
 
     def linha(self, item) -> int:
         return self.itens.index(item)

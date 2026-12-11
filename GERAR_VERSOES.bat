@@ -5,7 +5,9 @@ cd /d "%~dp0"
 
 set "PYV="
 if exist "python\python.exe" set "PYV=python\python.exe"
-if exist ".venv\Scripts\python.exe" set "PYV=.venv\Scripts\python.exe"
+set "VENV_HOME="
+if exist ".venv\pyvenv.cfg" for /f "usebackq tokens=1,* delims== " %%A in (".venv\pyvenv.cfg") do if /i "%%A"=="home" set "VENV_HOME=%%B"
+if defined VENV_HOME if exist "%VENV_HOME%\python.exe" if exist ".venv\Scripts\python.exe" set "PYV=.venv\Scripts\python.exe"
 if not defined PYV (
     echo Rode o INICIAR.bat uma vez antes de gerar as versoes.
     pause
@@ -26,8 +28,9 @@ echo.
 echo [1/3] Gerando o programa (leva alguns minutos)...
 "%PYV%" -m pip install --quiet pyinstaller
 if exist "build" rmdir /s /q "build"
-"%PYV%" -m PyInstaller --noconfirm --clean --onedir --windowed --name "%NOME%" --icon "%~dp0assets\editbox.ico" --distpath "%~dp0build\dist" --workpath "%~dp0build\work" --specpath "%~dp0build" main.py
+"%PYV%" -m PyInstaller --noconfirm --clean --onedir --windowed --name "%NOME%" --icon "%~dp0assets\editbox.ico" --distpath "%~dp0build\dist" --workpath "%~dp0build\work" --specpath "%~dp0build" --add-data "%~dp0editbox\core\whisper_motor.py;editbox\core" main.py
 if not exist "build\dist\%NOME%\%NOME%.exe" goto :erro_exe
+if not exist "build\dist\%NOME%\_internal\editbox\core\whisper_motor.py" goto :erro_exe
 
 :: 2. Instalador (Inno Setup). Se nao tiver, baixa e instala so para este usuario.
 echo.

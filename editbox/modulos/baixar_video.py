@@ -18,6 +18,7 @@ from ..core.ytdlp import (
 )
 from .base import AvisoFerramentas, Modulo, cartao, rotulo
 from .fila import TabelaFila, abrir_pasta, mostrar_no_explorer
+from ..core.idioma import tr
 
 COL_VIDEO = 0
 
@@ -32,10 +33,10 @@ class ItemFila:
 
 
 class BaixarVideo(Modulo):
-    NOME = "Baixar vídeo"
+    NOME = tr("Baixar vídeo")
     ICONE = "⬇"
-    DESCRICAO = ("Cole links do YouTube, Instagram, TikTok e outros. O vídeo vem em H.264/MP4, "
-                 "pronto para o Premiere. Dá para baixar só um trecho.")
+    DESCRICAO = (tr("Cole links do YouTube, Instagram, TikTok e outros. O vídeo vem em H.264/MP4, "
+                 "pronto para o Premiere. Dá para baixar só um trecho."))
 
     def montar(self):
         self.execucao: Execucao | None = None
@@ -49,34 +50,34 @@ class BaixarVideo(Modulo):
 
         # Entrada
         self.ed_link = QLineEdit()
-        self.ed_link.setPlaceholderText("Cole aqui o link do vídeo (pode colar vários de uma vez)")
+        self.ed_link.setPlaceholderText(tr("Cole aqui o link do vídeo (pode colar vários de uma vez)"))
         self.ed_link.returnPressed.connect(self._adicionar)
-        btn_colar = QPushButton("Colar")
+        btn_colar = QPushButton(tr("Colar"))
         btn_colar.clicked.connect(self._colar)
         linha_link = QHBoxLayout()
         linha_link.addWidget(self.ed_link, 1)
         linha_link.addWidget(btn_colar)
 
         self.ed_ini = QLineEdit()
-        self.ed_ini.setPlaceholderText("início")
+        self.ed_ini.setPlaceholderText(tr("início"))
         self.ed_fim = QLineEdit()
-        self.ed_fim.setPlaceholderText("fim")
+        self.ed_fim.setPlaceholderText(tr("fim"))
         for ed in (self.ed_ini, self.ed_fim):
             ed.setFixedWidth(110)
-            ed.setToolTip("Exemplos: 90 (segundos), 01:30 ou 01:15:00.\nDeixe vazio para baixar inteiro.")
+            ed.setToolTip(tr("Exemplos: 90 (segundos), 01:30 ou 01:15:00.\nDeixe vazio para baixar inteiro."))
             ed.textChanged.connect(self._validar_tempos)
             ed.returnPressed.connect(self._adicionar)
         self.cb_qualidade = QComboBox()
         for chave, nome in QUALIDADES.items():
             self.cb_qualidade.addItem(nome, chave)
-        self.btn_add = QPushButton("Adicionar e baixar")
+        self.btn_add = QPushButton(tr("Adicionar e baixar"))
         self.btn_add.setObjectName("primario")
         self.btn_add.clicked.connect(self._adicionar)
 
         grade = QGridLayout()
         grade.setHorizontalSpacing(10)
-        grade.addWidget(rotulo("CORTE (OPCIONAL)"), 0, 0, 1, 2)
-        grade.addWidget(rotulo("FORMATO"), 0, 2)
+        grade.addWidget(rotulo(tr("CORTE (OPCIONAL)")), 0, 0, 1, 2)
+        grade.addWidget(rotulo(tr("FORMATO")), 0, 2)
         grade.addWidget(self.ed_ini, 1, 0)
         grade.addWidget(self.ed_fim, 1, 1)
         grade.addWidget(self.cb_qualidade, 1, 2)
@@ -85,7 +86,7 @@ class BaixarVideo(Modulo):
         self.layout_raiz.addWidget(cartao(linha_link, grade))
 
         # Fila
-        self.tabela = TabelaFila([("VÍDEO", 0), ("TRECHO", 130), ("FORMATO", 110)])
+        self.tabela = TabelaFila([(tr("VÍDEO"), 0), (tr("TRECHO"), 130), (tr("FORMATO"), 110)])
         self.tabela.doubleClicked.connect(self._abrir_item)
         self.layout_raiz.addWidget(self.tabela, 1)
         QShortcut(QKeySequence.Delete, self.tabela, activated=self._remover)
@@ -93,24 +94,24 @@ class BaixarVideo(Modulo):
         # Rodapé
         self.lb_pasta = QLabel()
         self.lb_pasta.setObjectName("rotulo")
-        btn_pasta = QPushButton("Alterar pasta")
+        btn_pasta = QPushButton(tr("Alterar pasta"))
         btn_pasta.clicked.connect(self._escolher_pasta)
-        btn_abrir = QPushButton("Abrir pasta")
+        btn_abrir = QPushButton(tr("Abrir pasta"))
         btn_abrir.clicked.connect(lambda: abrir_pasta(config.get("pasta_saida")))
-        self.ck_abrir = QCheckBox("Abrir pasta ao terminar")
+        self.ck_abrir = QCheckBox(tr("Abrir pasta ao terminar"))
         self.ck_abrir.setChecked(bool(config.get("abrir_pasta_ao_terminar")))
         self.ck_abrir.toggled.connect(lambda v: config.set("abrir_pasta_ao_terminar", v))
 
-        btn_atualizar = QPushButton("Atualizar yt-dlp")
-        btn_atualizar.setToolTip("O YouTube muda com frequência. Se os downloads começarem a falhar, atualize.")
+        btn_atualizar = QPushButton(tr("Atualizar yt-dlp"))
+        btn_atualizar.setToolTip(tr("O YouTube muda com frequência. Se os downloads começarem a falhar, atualize."))
         btn_atualizar.clicked.connect(self._atualizar_ytdlp)
-        btn_limpar = QPushButton("Limpar concluídos")
+        btn_limpar = QPushButton(tr("Limpar concluídos"))
         btn_limpar.clicked.connect(lambda: self.tabela.remover_onde(lambda i: i.estado == "ok"))
-        self.btn_parar = QPushButton("Parar")
+        self.btn_parar = QPushButton(tr("Parar"))
         self.btn_parar.clicked.connect(self._parar_ou_continuar)
 
         rod1 = QHBoxLayout()
-        rod1.addWidget(rotulo("SALVAR EM"))
+        rod1.addWidget(rotulo(tr("SALVAR EM")))
         rod1.addWidget(self.lb_pasta, 1)
         rod1.addWidget(btn_pasta)
         rod1.addWidget(btn_abrir)
@@ -146,9 +147,9 @@ class BaixarVideo(Modulo):
             r = subprocess.run([str(self.ytdlp), "-U"], capture_output=True, text=True, timeout=180,
                                creationflags=ferramentas.sem_janela(), encoding="utf-8", errors="replace")
             saida = (r.stdout + r.stderr).strip().splitlines()
-            QMessageBox.information(self, "Atualizar yt-dlp", "\n".join(saida[-4:]) or "Pronto.")
+            QMessageBox.information(self, tr("Atualizar yt-dlp"), "\n".join(saida[-4:]) or tr("Pronto."))
         except Exception as e:
-            QMessageBox.warning(self, "Atualizar yt-dlp", f"Não foi possível atualizar:\n{e}")
+            QMessageBox.warning(self, tr("Atualizar yt-dlp"), tr("Não foi possível atualizar:\n{erro}", erro=e))
 
     # ------------------------------------------------------------------- fila
     def _colar(self):
@@ -203,7 +204,7 @@ class BaixarVideo(Modulo):
         self.atual = item
         item.estado = "rodando"
         item.erros.clear()
-        self.tabela.status(item, "Começando…")
+        self.tabela.status(item, tr("Começando…"))
         self.tabela.progresso(item, None)
         self.execucao = Execucao(cmd, self)
         self.execucao.linha.connect(self._linha)
@@ -226,10 +227,10 @@ class BaixarVideo(Modulo):
                 if ev.velocidade:
                     partes.append(ev.velocidade)
                 if ev.restante:
-                    partes.append(f"falta {ev.restante}")
+                    partes.append(tr("falta {tempo}", tempo=ev.restante))
                 self.tabela.status(item, " · ".join(partes))
             else:
-                self.tabela.status(item, "Baixando…")
+                self.tabela.status(item, tr("Baixando…"))
         elif ev.tipo == "fase":
             self.tabela.progresso(item, None)
             self.tabela.status(item, ev.valor)
@@ -246,17 +247,17 @@ class BaixarVideo(Modulo):
             return
         if item.estado == "parado":
             self.tabela.progresso(item, 0)
-            self.tabela.status(item, "Parado", "parado")
+            self.tabela.status(item, tr("Parado"), "parado")
         elif codigo == 0:
             item.estado = "ok"
             self.tabela.progresso(item, 100)
-            self.tabela.status(item, "Pronto ✓", "ok")
+            self.tabela.status(item, tr("Pronto ✓"), "ok")
             self.sucessos_no_lote += 1
         else:
             item.estado = "erro"
             self.tabela.progresso(item, 0)
-            self.tabela.status(item, "Erro: clique 2x", "erro",
-                               dica="\n".join(item.erros) or "O yt-dlp terminou com erro.")
+            self.tabela.status(item, tr("Erro: clique 2x"), "erro",
+                               dica="\n".join(item.erros) or tr("O yt-dlp terminou com erro."))
         self._proximo()
 
     def _parar_ou_continuar(self):
@@ -269,16 +270,16 @@ class BaixarVideo(Modulo):
             for i in self.tabela.itens:
                 if i.estado == "parado":
                     i.estado = "aguardando"
-                    self.tabela.status(i, "Na fila")
+                    self.tabela.status(i, tr("Na fila"))
             self._proximo()
         self._atualizar_botoes()
 
     def _atualizar_botoes(self):
         if self.execucao:
-            self.btn_parar.setText("Parar")
+            self.btn_parar.setText(tr("Parar"))
             self.btn_parar.setEnabled(True)
         else:
-            self.btn_parar.setText("Continuar")
+            self.btn_parar.setText(tr("Continuar"))
             self.btn_parar.setEnabled(any(i.estado == "parado" for i in self.tabela.itens))
 
     def _remover(self):
@@ -288,14 +289,14 @@ class BaixarVideo(Modulo):
     def _abrir_item(self, indice):
         item = self.tabela.itens[indice.row()]
         if item.estado == "erro":
-            QMessageBox.warning(self, "Erro no download",
-                                f"{item.pedido.link}\n\n" + ("\n".join(item.erros[-5:]) or "Erro desconhecido.")
-                                + "\n\nDica: tente o botão “Atualizar yt-dlp”.")
+            QMessageBox.warning(self, tr("Erro no download"),
+                                f"{item.pedido.link}\n\n" + ("\n".join(item.erros[-5:]) or tr("Erro desconhecido."))
+                                + "\n\n" + tr("Dica: tente o botão “Atualizar yt-dlp”."))
         elif item.arquivo and os.path.exists(item.arquivo):
             mostrar_no_explorer(item.arquivo)
 
     def _escolher_pasta(self):
-        pasta = QFileDialog.getExistingDirectory(self, "Onde salvar os vídeos?", config.get("pasta_saida"))
+        pasta = QFileDialog.getExistingDirectory(self, tr("Onde salvar os vídeos?"), config.get("pasta_saida"))
         if pasta:
             config.set("pasta_saida", os.path.normpath(pasta))
             self.lb_pasta.setText(config.get("pasta_saida"))

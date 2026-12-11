@@ -10,6 +10,7 @@ from PySide6.QtCore import QThread, Signal
 from PySide6.QtWidgets import QFrame, QHBoxLayout, QLabel, QPushButton, QVBoxLayout, QWidget
 
 from ..core import ferramentas
+from ..core.idioma import tr
 
 
 class Modulo(QWidget):
@@ -77,7 +78,7 @@ class _BaixaFerramentas(QThread):
         try:
             for nome in self.nomes:
                 funcao, texto = ferramentas.DOWNLOADS[nome]
-                funcao(lambda p, t=texto: self.progresso.emit(f"Baixando {t}… {p}%"))
+                funcao(lambda p, t=texto: self.progresso.emit(tr("Baixando {nome}… {p}%", nome=t, p=p)))
             self.terminou.emit("")
         except Exception as e:  # rede, antivírus, disco cheio…
             self.terminou.emit(str(e))
@@ -100,7 +101,7 @@ class AvisoFerramentas(QFrame):
         la.setContentsMargins(14, 10, 14, 10)
         self.txt = QLabel()
         self.txt.setWordWrap(True)
-        self.btn = QPushButton("Baixar agora")
+        self.btn = QPushButton(tr("Baixar agora"))
         self.btn.setObjectName("primario")
         self.btn.clicked.connect(self._baixar)
         la.addWidget(self.txt, 1)
@@ -111,10 +112,14 @@ class AvisoFerramentas(QFrame):
         self.caminhos = {n: ferramentas.localizar(n) for n in self.nomes}
         faltam = self.faltando()
         if faltam:
-            nomes = " e ".join(faltam)
-            self.txt.setText(f"<b>Falta {nomes}.</b> Esta ferramenta precisa "
-                             f"{'deles' if len(faltam) > 1 else 'dele'}. Clique em <b>Baixar agora</b> "
-                             "(só na primeira vez, nada é instalado no Windows).")
+            nomes = tr(" e ").join(faltam)
+            if len(faltam) > 1:
+                msg = tr("<b>Falta {nomes}.</b> Esta ferramenta precisa deles. Clique em <b>Baixar agora</b> "
+                         "(só na primeira vez, nada é instalado no Windows).", nomes=nomes)
+            else:
+                msg = tr("<b>Falta {nomes}.</b> Esta ferramenta precisa dele. Clique em <b>Baixar agora</b> "
+                         "(só na primeira vez, nada é instalado no Windows).", nomes=nomes)
+            self.txt.setText(msg)
         self.setVisible(bool(faltam))
         return not faltam
 
@@ -132,6 +137,6 @@ class AvisoFerramentas(QFrame):
         self.btn.setEnabled(True)
         self.checar()
         if erro:
-            self.txt.setText(f"<b>Não deu certo:</b> {erro}<br>Verifique a internet ou o antivírus e tente de novo.")
+            self.txt.setText(tr("<b>Não deu certo:</b> {erro}<br>Verifique a internet ou o antivírus e tente de novo.", erro=erro))
             self.setVisible(True)
         self.mudou.emit()
