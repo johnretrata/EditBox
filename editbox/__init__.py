@@ -11,6 +11,6 @@ APP_IDEALIZADOR = "@johnretrata"
 # --- Apoio e contato (tela "Sobre"). Troque os links aqui.
 # Um link vazio ("") esconde o botão dele. Se todos estiverem vazios, o "☕ Apoie" some do app.
 LINK_GITHUB = "https://github.com/johnretrata/EditBox"
-LINK_PIX = ""        # ex.: "https://livepix.gg/SEU_USUARIO"
-LINK_KOFI = ""       # ex.: "https://ko-fi.com/SEU_USUARIO"
+LINK_PIX = "https://livepix.gg/johnretrata"
+LINK_KOFI = "https://ko-fi.com/johnretrata"
 EMAIL_SUGESTOES = "john.retrata@gmail.com"
