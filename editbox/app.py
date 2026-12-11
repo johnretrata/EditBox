@@ -5,7 +5,8 @@ import time
 
 from PySide6.QtCore import QElapsedTimer, QSize, Qt
 from PySide6.QtWidgets import (
-    QApplication, QHBoxLayout, QLabel, QListWidget, QListWidgetItem, QMainWindow, QMessageBox, QStackedWidget,
+    QApplication, QHBoxLayout, QLabel, QListWidget, QListWidgetItem, QMainWindow, QMessageBox, QPushButton,
+    QStackedWidget,
     QSplashScreen, QVBoxLayout, QWidget,
 )
 
@@ -13,6 +14,7 @@ from . import APP_IDEALIZADOR, APP_NOME, APP_VERSAO
 from .core.marca import desenhar_icone, icone_app, tela_abertura
 from .core.tema import QSS
 from .modulos import MODULOS
+from .modulos.sobre import Sobre, tem_apoio
 
 
 class JanelaPrincipal(QMainWindow):
@@ -51,10 +53,17 @@ class JanelaPrincipal(QMainWindow):
         assinatura.setObjectName("assinatura")
         versao = QLabel(f"versão {APP_VERSAO}")
         versao.setObjectName("versao")
+        self.btn_apoie = QPushButton("☕  Apoie o projeto")
+        self.btn_apoie.setObjectName("apoie")
+        self.btn_apoie.setCursor(Qt.PointingHandCursor)
+        self.btn_apoie.setToolTip("Pix ou Ko-fi, e um espaço para mandar sugestões")
+        self.btn_apoie.clicked.connect(lambda: self.menu.setCurrentRow(MODULOS.index(Sobre)))
+        self.btn_apoie.setVisible(tem_apoio())
         lateral.setStyleSheet("background: #1f232b;")
         ll.addWidget(marca)
         ll.addWidget(self.menu, 1)
         ll.addWidget(assinatura)
+        ll.addWidget(self.btn_apoie)
         ll.addWidget(versao)
 
         self.paginas = QStackedWidget()
@@ -75,7 +84,7 @@ class JanelaPrincipal(QMainWindow):
     def closeEvent(self, evento):
         if any(m.ocupado() for m in self.modulos):
             r = QMessageBox.question(self, "Trabalho em andamento",
-                                     "Ainda tem coisa rodando (download ou conversão). Fechar mesmo assim?")
+                                     "Ainda tem coisa rodando (download, conversão ou transcrição). Fechar mesmo assim?")
             if r != QMessageBox.Yes:
                 evento.ignore()
                 return

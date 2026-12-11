@@ -100,6 +100,27 @@ def montar_comando(pedido: Pedido, ytdlp: str, pasta_saida: str, ffmpeg: str | N
     return args
 
 
+def comando_para_transcrever(link: str, ytdlp: str, pasta_saida: str, ffmpeg: str | None = None) -> list[str]:
+    """Baixa o vídeo em até 720p para transcrever (e para o LosslessCut abrir junto com o .llc).
+
+    O nome final vem do próprio yt-dlp (--print after_move:filepath), então não depende de adivinhar
+    como o título foi limpo (o problema do TRANSCREVER.BAT). Sem recodificar: o LosslessCut e o Whisper
+    leem qualquer formato, então juntar em MP4 basta e é bem mais rápido.
+    """
+    args = [
+        ytdlp, "--no-playlist", "--newline", "--progress", "--encoding", "utf-8", "--windows-filenames",
+        "-P", pasta_saida,
+        "--print", "before_dl:KITTITULO %(title)s",
+        "--print", "after_move:KITARQUIVO %(filepath)s",
+        "--progress-template",
+        "download:KITPROG %(progress._percent_str)s|%(progress._speed_str)s|%(progress._eta_str)s",
+        "-S", "vcodec:h264,res:720,acodec:m4a", "--merge-output-format", "mp4",
+    ]
+    if ffmpeg:
+        args += ["--ffmpeg-location", ffmpeg]
+    return args + ["-o", "%(title).100s [%(id)s].%(ext)s", "--", link]
+
+
 @dataclass
 class Evento:
     tipo: str          # "titulo", "progresso", "arquivo", "erro", "fase", "texto"

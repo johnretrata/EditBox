@@ -28,6 +28,16 @@ QLabel#marca {{ font-size: 14pt; font-weight: 700; }}
 QLabel#assinatura {{ color: {TEXTO_SUAVE}; font-size: 8pt; padding: 12px 12px 0 12px; border-top: 1px solid {BORDA}; }}
 QLabel#versao {{ color: {TEXTO_SUAVE}; font-size: 8pt; padding: 8px 12px; }}
 
+QPushButton#apoie {{
+    background: transparent; color: #f2c46d; text-align: left; padding: 8px 12px 0 12px; font-size: 9pt;
+}}
+QPushButton#apoie:hover {{ color: #ffd88f; text-decoration: underline; }}
+QPlainTextEdit {{
+    background: {FUNDO}; border: 1px solid {BORDA}; border-radius: 8px; padding: 6px 8px;
+    selection-background-color: {DESTAQUE};
+}}
+QPlainTextEdit:focus {{ border-color: {DESTAQUE}; }}
+
 QFrame#cartao {{ background: {PAINEL}; border: 1px solid {BORDA}; border-radius: 12px; }}
 QLabel#zona {{
     border: 2px dashed {BORDA}; border-radius: 10px; color: {TEXTO_SUAVE}; padding: 12px;

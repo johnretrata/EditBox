@@ -28,8 +28,11 @@ O EditBox junta, num só programa, as tarefas repetitivas de quem edita vídeo:
 | **Converter vídeos** | Converte para H.264 com frame rate constante (CFR) e AAC 48 kHz, o formato que o Premiere e o DaVinci abrem sem travar. CPU, NVIDIA ou AMD, voltando para a CPU sozinho se a placa falhar. |
 | **Extrair WAV** | Áudio em WAV 48 kHz / 16-bit, estéreo ou mono, escolhendo a faixa de áudio. |
 | **Google Drive** | Baixa um arquivo ou escolhe o que baixar de uma pasta do Drive. Pede só permissão de leitura. |
+| **Transcrever** | Transforma a fala de vídeos e áudios em texto com o Whisper (faster-whisper): legenda **SRT para o Premiere**, texto com tempos, palavra por palavra e projeto do **LosslessCut** (.llc). Aceita links também. Usa a placa NVIDIA se tiver e volta para a CPU sozinho se ela falhar. O motor é instalado com um clique só por quem for usar. |
 
-Nas abas Converter e Extrair WAV, é só arrastar vídeos ou pastas para a janela.
+Nas abas Converter, Extrair WAV e Transcrever, é só arrastar vídeos ou pastas para a janela.
+
+Ideias e problemas: use a aba **Sobre** do app (chega por email) ou abra uma [issue](../../issues).
 
 ### Instalar
 
@@ -58,8 +61,11 @@ EditBox brings a video editor's repetitive chores together in one app:
 | **Convert videos** | Converts to H.264 with constant frame rate (CFR) and 48 kHz AAC, so Premiere and DaVinci play it smoothly. CPU, NVIDIA or AMD encoding, falling back to CPU automatically if the GPU fails. |
 | **Extract WAV** | 48 kHz / 16-bit WAV audio, stereo or mono, with audio-track selection. |
 | **Google Drive** | Downloads a file, or lets you pick what to download from a Drive folder. Read-only access. |
+| **Transcribe** | Speech-to-text with Whisper (faster-whisper): **SRT subtitles for Premiere**, timestamped text, word-level timings and a **LosslessCut** project (.llc). Works with links too. Uses an NVIDIA GPU when available and falls back to CPU if it fails. The engine is a one-click, on-demand install. |
 
-Drag and drop videos or folders onto the Convert and Extract WAV tabs.
+Drag and drop videos or folders onto the Convert, Extract WAV and Transcribe tabs.
+
+Ideas or bugs: use the app's **Sobre** (About) tab, which sends an email, or open an [issue](../../issues).
 
 The interface is currently in Portuguese. Translations are welcome.
 
@@ -88,6 +94,6 @@ Each tab is a file in `editbox/modulos/`. Subclass `Modulo` (or `LoteFFmpeg` for
 
 Idealizado por / Created by **[@johnretrata](https://github.com/johnretrata)**.
 
-Built with [PySide6 (Qt)](https://www.qt.io/qt-for-python) (LGPLv3). Uses, downloaded on demand and not bundled: [yt-dlp](https://github.com/yt-dlp/yt-dlp) (Unlicense), [FFmpeg](https://ffmpeg.org) ([gyan.dev](https://www.gyan.dev/ffmpeg/builds/) builds, GPL) and [rclone](https://rclone.org) (MIT).
+Built with [PySide6 (Qt)](https://www.qt.io/qt-for-python) (LGPLv3). Uses, downloaded on demand and not bundled: [yt-dlp](https://github.com/yt-dlp/yt-dlp) (Unlicense), [FFmpeg](https://ffmpeg.org) ([gyan.dev](https://www.gyan.dev/ffmpeg/builds/) builds, GPL) [rclone](https://rclone.org) (MIT) and [faster-whisper](https://github.com/SYSTRAN/faster-whisper) (MIT) with OpenAI Whisper models (MIT).
 
 Licença / License: [MIT](LICENSE).

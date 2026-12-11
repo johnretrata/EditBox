@@ -8,16 +8,20 @@ Ferramentas para editores de vídeo, com interface visual. Idealizado por **@joh
 | **Converter vídeos** | Converte para H.264 com frame rate constante (CFR) e AAC 48 kHz. CPU, NVIDIA ou AMD. Se a placa de vídeo falhar, converte de novo pela CPU, sozinho. |
 | **Extrair WAV** | Áudio em WAV 48 kHz / 16-bit, estéreo ou mono, escolhendo a faixa de áudio. |
 | **Google Drive** | Baixa um arquivo ou escolhe o que baixar de uma pasta do Drive. Pede só permissão de leitura. |
+| **Transcrever** | Transforma a fala de vídeos e áudios em texto com o Whisper (faster-whisper): legenda **SRT para o Premiere**, texto com tempos, palavra por palavra e projeto do **LosslessCut** (.llc). Aceita links também. Usa a placa NVIDIA se tiver e volta para a CPU sozinho se ela falhar. O motor é instalado com um clique só por quem for usar. |
+| **Sobre** | Créditos, ☕ apoio ao projeto (Pix e Ko-fi) e uma caixa para mandar sugestões por email ou pelo GitHub. |
 
-Nas abas Converter e Extrair WAV, é só **arrastar vídeos ou pastas** para a janela.
+Nas abas Converter, Extrair WAV e Transcrever, é só **arrastar vídeos ou pastas** para a janela.
 
 ## Como abrir
 
 1. Dê dois cliques em **INICIAR.bat**.
    - Na primeira vez ele prepara tudo sozinho, em 2 a 4 minutos. Se o PC não tiver Python, ele baixa o instalador oficial do python.org e instala dentro de `python\`, sem mexer no resto do Windows.
    - Depois disso, abre direto.
-2. Se uma aba avisar que falta yt-dlp, ffmpeg ou rclone, clique em **Baixar agora**. Nada é instalado no Windows: tudo vai para a pasta `ferramentas\`.
+2. Se uma aba avisar que falta yt-dlp, ffmpeg ou rclone, clique em **Baixar agora**.
+   Nada é instalado no Windows: tudo vai para a pasta `ferramentas\`.
    O app também aproveita o `yt-dlp.exe` e o `ffmpeg.exe` que os `.bat` antigos já baixaram na pasta de cima, e o login do Google Drive feito pelo `Baixar_GDrive.bat`.
+3. Na aba Transcrever, o botão **Instalar motor** baixa um Python próprio com o faster-whisper para `motor_whisper\` (uns 350 MB; com placa NVIDIA, mais ~1,3 GB das bibliotecas CUDA). Os modelos vão para `motor_whisper\modelos` na primeira vez que forem usados. Apagar a pasta `motor_whisper` desinstala tudo.
 
 ## Instalador e versão portátil
 
@@ -41,6 +45,7 @@ Para lançar uma versão nova: mude `APP_VERSAO` em `editbox\__init__.py` e rode
 - **Converter:** a troca automática da GPU para a CPU agora funciona (no .bat ela falhava). NVIDIA com `-b:v 0` para respeitar a qualidade pedida. `.webm`, `.avi` e `.mts` viram `.mp4` ao "manter a extensão" (o .bat tentava gravar H.264 em .webm e falhava). Não sobrescreve: se já existir, cria `nome (2).mp4`. Se você parar no meio, apaga o arquivo pela metade.
 - **Baixar vídeo:** link de vídeo dentro de playlist baixa só o vídeo. Cortes do mesmo vídeo têm nomes diferentes. Só diz "Pronto" quando deu certo. Botão para atualizar o yt-dlp.
 - **Extrair WAV:** escolhe a faixa de áudio (OBS e câmeras gravam mais de uma). Arquivos acima de 4 GB saem em RF64 em vez de corromper.
+- **Transcrever** (TRANSCREVER.BAT): nomes com espaço, acento ou aspas não quebram mais. Se a placa falhar no meio da transcrição (ex.: falta uma DLL do cuDNN), recomeça na CPU em vez de cair. Nome do vídeo do YouTube vem do próprio yt-dlp, então não "some". Download de link sem recodificar (bem mais rápido). Escolha de idioma (ou detectar) e legenda SRT.
 - **Google Drive:** rclone baixado direto do site oficial (sem winget). Pede só permissão de leitura (o .bat pedia leitura e escrita em todo o Drive). Mostra erro quando o download falha.
 
 ## Estrutura (para atualizações)
@@ -53,8 +58,9 @@ main.py
 config.json            criado sozinho: pastas e preferências
 assets/editbox.ico     ícone do .exe
 ferramentas/           yt-dlp, ffmpeg, ffprobe e rclone baixados pelo app
+motor_whisper/         motor de transcrição e modelos (criado pela aba Transcrever)
 editbox/
-  __init__.py          NOME, slogan, versão e idealizador (mude o nome do app aqui)
+  __init__.py          NOME, slogan, versão, idealizador e LINKS DE APOIO (Pix, Ko-fi, email)
   app.py               janela, menu lateral e tela de abertura
   core/
     tema.py            cores e visual
@@ -65,13 +71,20 @@ editbox/
     ytdlp.py           comandos do yt-dlp
     ffmpeg.py          comandos do ffmpeg (converter, WAV) e leitura do progresso
     rclone.py          comandos do rclone (Google Drive)
+    whisper.py         instala o motor de transcrição e monta o comando
+    whisper_motor.py   o motor em si (roda no Python do motor, não no do app)
   modulos/
     __init__.py        LISTA DAS ABAS (a ordem aqui é a ordem no menu)
     base.py            base comum de toda aba + aviso de ferramenta faltando
     fila.py            tabela de fila com progresso
     lote.py            base das abas de arrastar arquivos (Converter, WAV)
     baixar_video.py    converter.py    extrair_wav.py    google_drive.py
+    transcrever.py     sobre.py
 ```
+
+## Apoio e sugestões
+
+Os links ficam em `editbox/__init__.py`: `LINK_PIX`, `LINK_KOFI` e `EMAIL_SUGESTOES`. Link vazio esconde o botão; sem nenhum link, o "☕ Apoie" some do app. O botão Sponsor do GitHub fica em `.github/FUNDING.yml`.
 
 ### Para criar uma aba nova
 
