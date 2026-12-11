@@ -3,15 +3,20 @@ chcp 65001 >nul
 title EditBox
 cd /d "%~dp0"
 
-:: Ja preparado? Abre direto.
-if exist ".venv\Scripts\python.exe" (
-    ".venv\Scripts\python.exe" -c "import PySide6" >nul 2>nul && (
-        start "" ".venv\Scripts\pythonw.exe" main.py
-        exit /b
-    )
-    rem .venv quebrado (ex.: criado com um Python que foi apagado): remove e usa o Python portatil
+:: .venv (usado pelo GERAR_VERSOES.bat) aponta para o Python com que foi criado (linha "home" do pyvenv.cfg).
+:: Se esse Python foi apagado (ex.: a pasta antiga KitEditor), o .venv nao funciona mais: apaga e usa o portatil.
+set "VENV_HOME="
+if exist ".venv\pyvenv.cfg" for /f "usebackq tokens=1,* delims== " %%A in (".venv\pyvenv.cfg") do if /i "%%A"=="home" set "VENV_HOME=%%B"
+if defined VENV_HOME if not exist "%VENV_HOME%\python.exe" set "VENV_HOME="
+if exist ".venv" if not defined VENV_HOME (
     echo O ambiente .venv antigo nao funciona mais. Removendo e usando o Python portatil...
     rmdir /s /q ".venv"
+)
+
+:: Ja preparado? Abre direto.
+if defined VENV_HOME if exist ".venv\Lib\site-packages\PySide6" (
+    start "" ".venv\Scripts\pythonw.exe" main.py
+    exit /b
 )
 if exist "python\Lib\site-packages\PySide6" goto :abrir
 
