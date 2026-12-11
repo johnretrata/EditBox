@@ -5,7 +5,9 @@ cd /d "%~dp0"
 
 set "PYV="
 if exist "python\python.exe" set "PYV=python\python.exe"
-if exist ".venv\Scripts\python.exe" set "PYV=.venv\Scripts\python.exe"
+if exist ".venv\Scripts\python.exe" (
+    ".venv\Scripts\python.exe" -c "import PySide6" >nul 2>nul && set "PYV=.venv\Scripts\python.exe"
+)
 if not defined PYV (
     echo Rode o INICIAR.bat uma vez antes de gerar as versoes.
     pause

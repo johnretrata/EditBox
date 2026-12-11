@@ -4,9 +4,14 @@ title EditBox
 cd /d "%~dp0"
 
 :: Ja preparado? Abre direto.
-if exist ".venv\Scripts\pythonw.exe" (
-    start "" ".venv\Scripts\pythonw.exe" main.py
-    exit /b
+if exist ".venv\Scripts\python.exe" (
+    ".venv\Scripts\python.exe" -c "import PySide6" >nul 2>nul && (
+        start "" ".venv\Scripts\pythonw.exe" main.py
+        exit /b
+    )
+    rem .venv quebrado (ex.: criado com um Python que foi apagado): remove e usa o Python portatil
+    echo O ambiente .venv antigo nao funciona mais. Removendo e usando o Python portatil...
+    rmdir /s /q ".venv"
 )
 if exist "python\Lib\site-packages\PySide6" goto :abrir
 
