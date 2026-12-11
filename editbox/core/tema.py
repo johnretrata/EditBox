@@ -11,7 +11,7 @@ ERRO = "#ff6b6b"
 
 QSS = f"""
 * {{ font-family: "Segoe UI", "Inter", sans-serif; font-size: 10pt; color: {TEXTO}; }}
-QMainWindow, QWidget#raiz {{ background: {FUNDO}; }}
+QMainWindow, QWidget#raiz, QDialog {{ background: {FUNDO}; }}
 
 QListWidget#menu {{
     background: {PAINEL}; border: none; border-right: 1px solid {BORDA};
@@ -32,6 +32,12 @@ QPushButton#apoie {{
     background: transparent; color: #f2c46d; text-align: left; padding: 8px 12px 0 12px; font-size: 9pt;
 }}
 QPushButton#apoie:hover {{ color: #ffd88f; text-decoration: underline; }}
+QPushButton#novaversao {{
+    background: #1f3b2c; color: {OK}; border: 1px solid #2f6b4c; text-align: left; margin: 8px 10px 0 10px;
+    padding: 7px 10px; font-size: 9pt; font-weight: 600;
+}}
+QPushButton#novaversao:hover {{ background: #24503a; }}
+QTextBrowser {{ background: {FUNDO}; border: 1px solid {BORDA}; border-radius: 8px; padding: 8px; }}
 QComboBox#idioma {{ background: transparent; border: none; color: {TEXTO_SUAVE}; font-size: 8pt; padding: 2px 4px; }}
 QComboBox#idioma:hover {{ color: {TEXTO}; }}
 QComboBox#idioma::drop-down {{ border: none; width: 0px; }}

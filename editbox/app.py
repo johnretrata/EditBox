@@ -11,10 +11,12 @@ from PySide6.QtWidgets import (
 )
 
 from . import APP_IDEALIZADOR, APP_NOME, APP_VERSAO
+from .core import atualizacao
 from .core.idioma import IDIOMA, IDIOMAS_APP, tr, trocar_idioma
 from .core.marca import desenhar_icone, icone_app, tela_abertura
 from .core.tema import QSS
 from .modulos import MODULOS
+from .modulos.atualizar import BuscaVersao, JanelaAtualizacao
 from .modulos.sobre import Sobre, tem_apoio
 
 
@@ -60,10 +62,17 @@ class JanelaPrincipal(QMainWindow):
         self.btn_apoie.setToolTip(tr("Pix ou Ko-fi, e um espaço para mandar sugestões"))
         self.btn_apoie.clicked.connect(lambda: self.menu.setCurrentRow(MODULOS.index(Sobre)))
         self.btn_apoie.setVisible(tem_apoio())
+        self.btn_nova = QPushButton()
+        self.btn_nova.setObjectName("novaversao")
+        self.btn_nova.setCursor(Qt.PointingHandCursor)
+        self.btn_nova.setVisible(False)
+        self.btn_nova.clicked.connect(self._mostrar_versao_nova)
+        self.versao_nova = None
         lateral.setStyleSheet("background: #1f232b;")
         ll.addWidget(marca)
         ll.addWidget(self.menu, 1)
         ll.addWidget(assinatura)
+        ll.addWidget(self.btn_nova)
         ll.addWidget(self.btn_apoie)
         self.cb_idioma = QComboBox()
         self.cb_idioma.setObjectName("idioma")
@@ -71,6 +80,9 @@ class JanelaPrincipal(QMainWindow):
             self.cb_idioma.addItem(f"🌐  {nome_idioma}", chave)
         self.cb_idioma.setCurrentIndex(self.cb_idioma.findData(IDIOMA))
         self.cb_idioma.setToolTip("Idioma · Language · Idioma")
+        largura = max(self.cb_idioma.fontMetrics().horizontalAdvance(self.cb_idioma.itemText(i))
+                      for i in range(self.cb_idioma.count()))
+        self.cb_idioma.setMinimumWidth(largura + 22)
         self.cb_idioma.currentIndexChanged.connect(self._trocar_idioma)
         rodape = QHBoxLayout()
         rodape.setContentsMargins(0, 0, 10, 6)
@@ -93,6 +105,23 @@ class JanelaPrincipal(QMainWindow):
         lay.addWidget(self.paginas, 1)
         self.setCentralWidget(raiz)
 
+        # Busca versão nova em segundo plano (no máximo 1x por dia; dá para desligar na aba Sobre)
+        self._busca = None
+        if atualizacao.hora_de_buscar():
+            self._busca = BuscaVersao()
+            self._busca.achou.connect(self._achou_versao)
+            self._busca.start()
+
+    def _achou_versao(self, versao):
+        if versao.mais_nova:
+            self.versao_nova = versao
+            self.btn_nova.setText("⬆  " + tr("Versão {v} disponível", v=versao.numero))
+            self.btn_nova.setVisible(True)
+
+    def _mostrar_versao_nova(self):
+        if self.versao_nova:
+            JanelaAtualizacao(self.versao_nova, self).exec()
+
     def closeEvent(self, evento):
         if any(m.ocupado() for m in self.modulos):
             r = QMessageBox.question(self, tr("Trabalho em andamento"),
@@ -102,6 +131,8 @@ class JanelaPrincipal(QMainWindow):
                 return
         for m in self.modulos:
             m.ao_fechar()
+        if self._busca and self._busca.isRunning():
+            self._busca.wait(3000)
         evento.accept()
 
 
