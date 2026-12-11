@@ -19,6 +19,7 @@ from ..core.ffmpeg import LeitorProgresso, eh_video, nome_livre, videos_da_pasta
 from ..core.processo import Execucao
 from .base import AvisoFerramentas, Modulo, cartao
 from .fila import TabelaFila, abrir_pasta, mostrar_no_explorer
+from ..core.idioma import tr
 
 
 @dataclass
@@ -46,7 +47,7 @@ class ZonaSoltar(QLabel):
 
 class LoteFFmpeg(Modulo):
     SUBPASTA = "SAIDA"          # pasta criada ao lado de cada vídeo
-    VERBO = "Processar"         # texto do botão principal
+    VERBO = tr("Processar")         # texto do botão principal
     CHAVE_CONFIG = "lote"       # prefixo das opções salvas
 
     # --- a aba filha implementa estes três
@@ -73,12 +74,12 @@ class LoteFFmpeg(Modulo):
         self.aviso.mudou.connect(self._atualizar_botoes)
         self.layout_raiz.addWidget(self.aviso)
 
-        self.zona = ZonaSoltar(f"Arraste vídeos ou pastas para cá\n"
-                               f"ou use os botões abaixo. O resultado vai para a subpasta {self.SUBPASTA} "
-                               f"ao lado de cada vídeo.")
-        btn_arq = QPushButton("Escolher vídeos…")
+        self.zona = ZonaSoltar(tr("Arraste vídeos ou pastas para cá\n"
+                                  "ou use os botões abaixo. O resultado vai para a subpasta {pasta} "
+                                  "ao lado de cada vídeo.", pasta=self.SUBPASTA))
+        btn_arq = QPushButton(tr("Escolher vídeos…"))
         btn_arq.clicked.connect(self._escolher_arquivos)
-        btn_pasta = QPushButton("Escolher pasta…")
+        btn_pasta = QPushButton(tr("Escolher pasta…"))
         btn_pasta.clicked.connect(self._escolher_pasta)
         linha_btn = QHBoxLayout()
         linha_btn.addWidget(btn_arq)
@@ -90,15 +91,15 @@ class LoteFFmpeg(Modulo):
         opcoes.addStretch()
         self.layout_raiz.addWidget(cartao(self.zona, linha_btn, opcoes))
 
-        self.tabela = TabelaFila([("ARQUIVO", 0), ("PASTA", 220)])
+        self.tabela = TabelaFila([(tr("ARQUIVO"), 0), (tr("PASTA"), 220)])
         self.tabela.doubleClicked.connect(self._abrir_item)
         self.layout_raiz.addWidget(self.tabela, 1)
         QShortcut(QKeySequence.Delete, self.tabela, activated=self._remover)
 
-        self.ck_abrir = QCheckBox("Abrir pasta ao terminar")
+        self.ck_abrir = QCheckBox(tr("Abrir pasta ao terminar"))
         self.ck_abrir.setChecked(bool(config.get("abrir_pasta_ao_terminar")))
         self.ck_abrir.toggled.connect(lambda v: config.set("abrir_pasta_ao_terminar", v))
-        btn_limpar = QPushButton("Limpar lista")
+        btn_limpar = QPushButton(tr("Limpar lista"))
         btn_limpar.clicked.connect(self._limpar)
         self.btn_iniciar = QPushButton(self.VERBO)
         self.btn_iniciar.setObjectName("primario")
@@ -129,12 +130,12 @@ class LoteFFmpeg(Modulo):
         self.adicionar([u.toLocalFile() for u in e.mimeData().urls() if u.isLocalFile()])
 
     def _escolher_arquivos(self):
-        filtro = "Vídeos (*.mp4 *.mov *.mkv *.webm *.avi *.mts *.m2ts *.m4v *.flv *.wmv *.mxf *.ts);;Todos (*.*)"
-        arquivos, _ = QFileDialog.getOpenFileNames(self, "Escolha os vídeos", config.get(f"{self.CHAVE_CONFIG}_ultima_pasta", ""), filtro)
+        filtro = tr("Vídeos") + " (*.mp4 *.mov *.mkv *.webm *.avi *.mts *.m2ts *.m4v *.flv *.wmv *.mxf *.ts);;" + tr("Todos") + " (*.*)"
+        arquivos, _ = QFileDialog.getOpenFileNames(self, tr("Escolha os vídeos"), config.get(f"{self.CHAVE_CONFIG}_ultima_pasta", ""), filtro)
         self.adicionar(arquivos)
 
     def _escolher_pasta(self):
-        pasta = QFileDialog.getExistingDirectory(self, "Escolha a pasta com os vídeos", config.get(f"{self.CHAVE_CONFIG}_ultima_pasta", ""))
+        pasta = QFileDialog.getExistingDirectory(self, tr("Escolha a pasta com os vídeos"), config.get(f"{self.CHAVE_CONFIG}_ultima_pasta", ""))
         if pasta:
             self.adicionar([pasta])
 
@@ -155,7 +156,7 @@ class LoteFFmpeg(Modulo):
         if novos:
             config.set(f"{self.CHAVE_CONFIG}_ultima_pasta", str(novos[0].parent))
         elif caminhos:
-            QMessageBox.information(self, self.NOME, "Nenhum vídeo encontrado aí.")
+            QMessageBox.information(self, self.NOME, tr("Nenhum vídeo encontrado aí."))
         self._atualizar_botoes()
 
     # ------------------------------------------------------------------ fila
@@ -169,7 +170,7 @@ class LoteFFmpeg(Modulo):
             for t in self.tabela.itens:
                 if t.estado == "parado":
                     t.estado = "aguardando"
-                    self.tabela.status(t, "Na fila")
+                    self.tabela.status(t, tr("Na fila"))
             self._proximo()
         self._atualizar_botoes()
 
@@ -187,8 +188,8 @@ class LoteFFmpeg(Modulo):
             return
         if not t.entrada.exists():
             t.estado = "erro"
-            t.erro = "O arquivo não existe mais."
-            self.tabela.status(t, "Arquivo sumiu", "erro", dica=t.erro)
+            t.erro = tr("O arquivo não existe mais.")
+            self.tabela.status(t, tr("Arquivo sumiu"), "erro", dica=t.erro)
             self._proximo()
             return
         saida = nome_livre(self.destino(t.entrada))
@@ -202,7 +203,7 @@ class LoteFFmpeg(Modulo):
         descricao, cmd = t.tentativas.pop(0)
         self.atual = t
         self.leitor = LeitorProgresso()
-        self.tabela.status(t, f"Começando ({descricao})…")
+        self.tabela.status(t, tr("Começando ({descricao})…", descricao=descricao))
         self.tabela.progresso(t, None)
         self.execucao = Execucao(cmd, self)
         self.execucao.linha.connect(self._linha)
@@ -225,15 +226,15 @@ class LoteFFmpeg(Modulo):
         if t.estado == "parado":
             _apagar(t.saida)
             self.tabela.progresso(t, 0)
-            self.tabela.status(t, "Parado", "parado")
+            self.tabela.status(t, tr("Parado"), "parado")
         elif codigo == 0:
             t.estado = "ok"
             self.tabela.progresso(t, 100)
-            self.tabela.status(t, "Pronto ✓", "ok", dica=str(t.saida))
+            self.tabela.status(t, tr("Pronto ✓"), "ok", dica=str(t.saida))
             self.pastas_com_saida.add(t.saida.parent)
         elif t.tentativas:
             _apagar(t.saida)
-            self.tabela.status(t, "GPU falhou, usando a CPU…")
+            self.tabela.status(t, tr("GPU falhou, usando a CPU…"))
             self._rodar(t)
             return
         else:
@@ -241,12 +242,12 @@ class LoteFFmpeg(Modulo):
             t.estado = "erro"
             t.erro = self.leitor.erro()
             self.tabela.progresso(t, 0)
-            self.tabela.status(t, "Erro: clique 2x", "erro", dica=t.erro)
+            self.tabela.status(t, tr("Erro: clique 2x"), "erro", dica=t.erro)
         self._proximo()
 
     def _atualizar_botoes(self):
         if self.execucao:
-            self.btn_iniciar.setText("Parar")
+            self.btn_iniciar.setText(tr("Parar"))
             self.btn_iniciar.setEnabled(True)
         else:
             pendentes = any(t.estado in ("aguardando", "parado") for t in self.tabela.itens)
@@ -264,7 +265,7 @@ class LoteFFmpeg(Modulo):
     def _abrir_item(self, indice):
         t = self.tabela.itens[indice.row()]
         if t.estado == "erro":
-            QMessageBox.warning(self, "Erro", f"{t.entrada.name}\n\n{t.erro}")
+            QMessageBox.warning(self, tr("Erro"), f"{t.entrada.name}\n\n{t.erro}")
         elif t.estado == "ok" and t.saida and t.saida.exists():
             mostrar_no_explorer(str(t.saida))
         elif t.entrada.exists():

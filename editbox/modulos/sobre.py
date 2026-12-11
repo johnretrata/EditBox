@@ -14,8 +14,13 @@ from .. import (
 )
 from ..core.marca import desenhar_icone
 from .base import Modulo, cartao
+from ..core.idioma import IDIOMA, tr
 
-TIPOS = ["Sugestão de ferramenta ou melhoria", "Encontrei um problema", "Só queria dizer obrigado"]
+def tipos():
+    return [tr("Sugestão de ferramenta ou melhoria"), tr("Encontrei um problema"), tr("Só queria dizer obrigado")]
+
+
+ASSUNTOS = ["Sugestão", "Problema", "Obrigado"]  # o email chega para o autor sempre em português
 
 
 def tem_apoio() -> bool:
@@ -27,9 +32,9 @@ def abrir(url: str):
 
 
 class Sobre(Modulo):
-    NOME = "Sobre"
+    NOME = tr("Sobre")
     ICONE = "ⓘ"
-    DESCRICAO = f"{APP_NOME} é gratuito e de código aberto. Ideias e avisos de problema ajudam muito."
+    DESCRICAO = tr("{app} é gratuito e de código aberto. Ideias e avisos de problema ajudam muito.", app=APP_NOME)
 
     def montar(self):
         # --- quem fez
@@ -39,9 +44,10 @@ class Sobre(Modulo):
         pm.setDevicePixelRatio(fator)
         logo.setPixmap(pm)
         info = QLabel(f"<span style='font-size:14pt; font-weight:600'>{APP_NOME}</span> "
-                      f"<span style='color:#9aa3b2'>versão {APP_VERSAO}</span><br>"
-                      f"{APP_SLOGAN}. Idealizado por <b>{APP_IDEALIZADOR}</b>.<br>"
-                      f"<a style='color:#6a9dff' href='{LINK_GITHUB}'>Código no GitHub</a> · licença MIT")
+                      f"<span style='color:#9aa3b2'>{tr('versão {v}', v=APP_VERSAO)}</span><br>"
+                      + tr("{slogan}. Idealizado por <b>{autor}</b>.", slogan=tr(APP_SLOGAN), autor=APP_IDEALIZADOR)
+                      + f"<br><a style='color:#6a9dff' href='{LINK_GITHUB}'>{tr('Código no GitHub')}</a> · "
+                      + tr("licença MIT"))
         info.setOpenExternalLinks(True)
         topo = QHBoxLayout()
         topo.setSpacing(14)
@@ -51,51 +57,51 @@ class Sobre(Modulo):
 
         # --- apoio
         if tem_apoio():
-            texto = QLabel("<b>☕ Apoie o projeto</b><br>"
-                           f"<span style='color:#9aa3b2'>O {APP_NOME} é de graça. Se ele te poupa tempo, "
-                           "um café ajuda a manter as atualizações.</span>")
+            texto = QLabel("<b>☕ " + tr("Apoie o projeto") + "</b><br><span style='color:#9aa3b2'>"
+                           + tr("O {app} é de graça. Se ele te poupa tempo, um café ajuda a manter as atualizações.",
+                                app=APP_NOME) + "</span>")
             texto.setWordWrap(True)
             botoes = QHBoxLayout()
             botoes.addWidget(texto, 1)
             if LINK_PIX:
-                b = QPushButton("Pix (LivePix)")
-                b.setToolTip("Para quem está no Brasil. Qualquer valor.")
+                b = QPushButton(tr("Pix (LivePix)"))
+                b.setToolTip(tr("Para quem está no Brasil. Qualquer valor."))
                 b.clicked.connect(lambda: abrir(LINK_PIX))
                 botoes.addWidget(b)
             if LINK_KOFI:
-                b = QPushButton("Ko-fi (cartão / PayPal)")
-                b.setToolTip("Para quem está fora do Brasil.")
+                b = QPushButton(tr("Ko-fi (cartão / PayPal)"))
+                b.setToolTip(tr("Para quem está fora do Brasil."))
                 b.clicked.connect(lambda: abrir(LINK_KOFI))
                 botoes.addWidget(b)
             self.layout_raiz.addWidget(cartao(botoes))
 
         # --- sugestões
         self.cb_tipo = QComboBox()
-        self.cb_tipo.addItems(TIPOS)
+        self.cb_tipo.addItems(tipos())
         self.ed_texto = QPlainTextEdit()
-        self.ed_texto.setPlaceholderText("Conte a sua ideia ou o que aconteceu. "
-                                         "Ex.: “Seria ótimo ter uma aba para comprimir vídeo para WhatsApp.”")
+        self.ed_texto.setPlaceholderText(tr("Conte a sua ideia ou o que aconteceu. "
+                                         "Ex.: “Seria ótimo ter uma aba para comprimir vídeo para WhatsApp.”"))
         self.ed_texto.setMinimumHeight(110)
         self.ed_texto.textChanged.connect(self._atualizar)
         self.ed_contato = QLineEdit()
-        self.ed_contato.setPlaceholderText("Seu nome ou @ (opcional)")
-        self.btn_email = QPushButton("Enviar por email")
+        self.ed_contato.setPlaceholderText(tr("Seu nome ou @ (opcional)"))
+        self.btn_email = QPushButton(tr("Enviar por email"))
         self.btn_email.setObjectName("primario")
         self.btn_email.clicked.connect(self._email)
-        self.btn_github = QPushButton("Publicar no GitHub")
-        self.btn_github.setToolTip("Abre uma “issue” no GitHub (precisa de conta). Outras pessoas podem comentar.")
+        self.btn_github = QPushButton(tr("Publicar no GitHub"))
+        self.btn_github.setToolTip(tr("Abre uma “issue” no GitHub (precisa de conta). Outras pessoas podem comentar."))
         self.btn_github.clicked.connect(self._github)
-        self.btn_copiar = QPushButton("Copiar")
-        self.btn_copiar.setToolTip("Copia o texto, para colar no seu email ou WhatsApp.")
+        self.btn_copiar = QPushButton(tr("Copiar"))
+        self.btn_copiar.setToolTip(tr("Copia o texto, para colar no seu email ou WhatsApp."))
         self.btn_copiar.clicked.connect(self._copiar)
-        self.lb_status = QLabel(f"Chega em <b>{EMAIL_SUGESTOES}</b>. Se o seu programa de email não abrir, "
-                                "use <b>Copiar</b> e mande para esse endereço.")
+        self.lb_status = QLabel(tr("Chega em <b>{email}</b>. Se o seu programa de email não abrir, "
+                                   "use <b>Copiar</b> e mande para esse endereço.", email=EMAIL_SUGESTOES))
         self.lb_status.setObjectName("rotulo")
         self.lb_status.setWordWrap(True)
         self.lb_status.setTextInteractionFlags(Qt.TextSelectableByMouse)
 
         cab = QHBoxLayout()
-        cab.addWidget(QLabel("<b>💡 Sugestões e problemas</b>"))
+        cab.addWidget(QLabel(tr("<b>💡 Sugestões e problemas</b>")))
         cab.addStretch()
         cab.addWidget(self.cb_tipo)
         rod = QHBoxLayout()
@@ -119,21 +125,20 @@ class Sobre(Modulo):
             b.setEnabled(tem)
 
     def _assunto(self):
-        tipo = self.cb_tipo.currentText().split(" ")[0]
-        return f"[{APP_NOME}] {tipo}"
+        return f"[{APP_NOME}] {ASSUNTOS[self.cb_tipo.currentIndex()]}"
 
     def _corpo(self):
         texto = self.ed_texto.toPlainText().strip()
         contato = self.ed_contato.text().strip()
         extra = [f"De: {contato}"] if contato else []
-        extra.append(f"{APP_NOME} {APP_VERSAO} · {platform.system()} {platform.release()}")
+        extra.append(f"{APP_NOME} {APP_VERSAO} · {platform.system()} {platform.release()} · {IDIOMA}")
         return f"{texto}\n\n---\n" + "\n".join(extra)
 
     def _email(self):
         url = f"mailto:{EMAIL_SUGESTOES}?subject={quote(self._assunto())}&body={quote(self._corpo())}"
         abrir(url)
-        self.lb_status.setText(f"Abrimos o seu programa de email com a mensagem pronta para <b>{EMAIL_SUGESTOES}</b>. "
-                               "É só clicar em Enviar lá. Não abriu? Use <b>Copiar</b>.")
+        self.lb_status.setText(tr("Abrimos o seu programa de email com a mensagem pronta para <b>{email}</b>. "
+                                  "É só clicar em Enviar lá. Não abriu? Use <b>Copiar</b>.", email=EMAIL_SUGESTOES))
 
     def _github(self):
         titulo = self.ed_texto.toPlainText().strip().splitlines()[0][:80]
@@ -141,5 +146,5 @@ class Sobre(Modulo):
         abrir(f"{LINK_GITHUB}/issues/new?title={quote(titulo)}&body={quote(self._corpo())}&labels={rotulo_issue}")
 
     def _copiar(self):
-        QGuiApplication.clipboard().setText(f"Para: {EMAIL_SUGESTOES}\nAssunto: {self._assunto()}\n\n{self._corpo()}")
-        self.lb_status.setText(f"Copiado! Cole no seu email e mande para <b>{EMAIL_SUGESTOES}</b>.")
+        QGuiApplication.clipboard().setText(tr("Para") + f": {EMAIL_SUGESTOES}\n" + tr("Assunto") + f": {self._assunto()}\n\n{self._corpo()}")
+        self.lb_status.setText(tr("Copiado! Cole no seu email e mande para <b>{email}</b>.", email=EMAIL_SUGESTOES))

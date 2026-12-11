@@ -49,6 +49,12 @@ def tem_cuda() -> bool:
         return False
 
 
+class ErroModelo(Exception):
+    def __init__(self, modelo, detalhe):
+        super().__init__(f"Não foi possível baixar o modelo “{modelo}”. Verifique a internet e tente de novo. ({detalhe})")
+        self.modelo, self.detalhe = modelo, detalhe
+
+
 def obter_modelo(nome, pasta_modelos):
     """Usa o modelo já baixado; se não tiver, baixa (só na primeira vez)."""
     from faster_whisper.utils import download_model
@@ -59,8 +65,7 @@ def obter_modelo(nome, pasta_modelos):
         try:
             return download_model(nome, cache_dir=pasta_modelos)
         except Exception as e:
-            raise RuntimeError(f"Não foi possível baixar o modelo “{nome}”. Verifique a internet e tente de novo. "
-                               f"({type(e).__name__}: {e})") from e
+            raise ErroModelo(nome, f"{type(e).__name__}: {e}") from e
 
 
 def transcrever(caminho_modelo, dispositivo, args):
@@ -231,6 +236,9 @@ if __name__ == "__main__":
         main()
     except KeyboardInterrupt:
         sys.exit(130)
+    except ErroModelo as e:  # o app traduz pelo código
+        emitir("erro", v=str(e), codigo="modelo", modelo=e.modelo, detalhe=e.detalhe)
+        sys.exit(1)
     except Exception as e:
         emitir("erro", v=f"{type(e).__name__}: {e}")
         sys.exit(1)

@@ -3,6 +3,8 @@
 import re
 from pathlib import Path
 
+from .idioma import tr
+
 EXT_VIDEO = (".mp4", ".mov", ".mkv", ".webm", ".avi", ".mts", ".m2ts", ".m4v", ".flv", ".wmv", ".mxf", ".ts")
 
 # Formatos que aceitam H.264 + AAC. Os outros viram .mp4 ao "manter a extensão"
@@ -10,9 +12,9 @@ EXT_VIDEO = (".mp4", ".mov", ".mkv", ".webm", ".avi", ".mts", ".m2ts", ".m4v", "
 EXT_COMPATIVEIS = (".mp4", ".mov", ".mkv", ".m4v")
 
 ENCODERS = {
-    "cpu": "CPU (libx264): funciona em qualquer PC",
-    "nvidia": "Placa NVIDIA (NVENC): bem mais rápido",
-    "amd": "Placa AMD (AMF): bem mais rápido",
+    "cpu": tr("CPU (libx264): funciona em qualquer PC"),
+    "nvidia": tr("Placa NVIDIA (NVENC): bem mais rápido"),
+    "amd": tr("Placa AMD (AMF): bem mais rápido"),
 }
 
 _VIDEO = {
@@ -114,4 +116,4 @@ class LeitorProgresso:
 
     def erro(self) -> str:
         uteis = [l for l in self.ultimas if not l.startswith(("Stream #", "Input #", "Output #", "Metadata", "Duration"))]
-        return "\n".join(uteis[-4:]) or "O ffmpeg terminou com erro."
+        return "\n".join(uteis[-4:]) or tr("O ffmpeg terminou com erro.")

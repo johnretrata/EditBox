@@ -7,6 +7,7 @@ from PySide6.QtGui import (
 
 from .. import APP_IDEALIZADOR, APP_NOME, APP_SLOGAN, APP_VERSAO
 from . import tema
+from .idioma import tr
 
 COR_A = QColor("#3b82f6")
 COR_B = QColor("#7c3aed")
@@ -154,9 +155,9 @@ def tela_abertura(escala: float = 1.0) -> QPixmap:
         p.drawText(QPointF(x, y), t)
 
     texto(184, 132, APP_NOME, 46, QFont.Bold)
-    texto(186, 162, APP_SLOGAN, 15, cor=tema.TEXTO_SUAVE)
-    texto(186, 200, "Baixar · Converter · Extrair WAV · Google Drive", 12, cor=tema.TEXTO_SUAVE)
-    texto(44, 286, f"idealizado por {APP_IDEALIZADOR}", 13, QFont.DemiBold, cor=tema.TEXTO)
-    texto(440, 286, f"versão {APP_VERSAO}", 12, cor=tema.TEXTO_SUAVE)
+    texto(186, 162, tr(APP_SLOGAN), 15, cor=tema.TEXTO_SUAVE)
+    texto(186, 200, tr("Baixar · Converter · WAV · Google Drive · Transcrever"), 12, cor=tema.TEXTO_SUAVE)
+    texto(44, 286, tr("idealizado por") + f" {APP_IDEALIZADOR}", 13, QFont.DemiBold, cor=tema.TEXTO)
+    texto(440, 286, tr("versão {v}", v=APP_VERSAO), 12, cor=tema.TEXTO_SUAVE)
     p.end()
     return pm

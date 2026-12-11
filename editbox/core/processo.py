@@ -6,6 +6,7 @@ import sys
 from PySide6.QtCore import QObject, QProcess, QProcessEnvironment, Signal
 
 from .ferramentas import sem_janela
+from .idioma import tr
 
 
 class Execucao(QObject):
@@ -51,7 +52,7 @@ class Execucao(QObject):
     def _erro(self, erro):
         if erro == QProcess.FailedToStart and not self._acabou:
             self._acabou = True
-            self.linha.emit(f"Não foi possível abrir {self.comando[0]}")
+            self.linha.emit(tr("Não foi possível abrir {programa}", programa=self.comando[0]))
             self.terminou.emit(-1)
 
     def rodando(self) -> bool:

@@ -3,11 +3,13 @@
 import re
 from dataclasses import dataclass
 
+from .idioma import tr
+
 QUALIDADES = {
-    "melhor": "Melhor qualidade em H.264 (Premiere)",
-    "1080": "Até 1080p em H.264",
-    "720": "Até 720p em H.264",
-    "wav": "Só o áudio (WAV 48 kHz)",
+    "melhor": tr("Melhor qualidade em H.264 (Premiere)"),
+    "1080": tr("Até 1080p em H.264"),
+    "720": tr("Até 720p em H.264"),
+    "wav": tr("Só o áudio (WAV 48 kHz)"),
 }
 
 _TEMPO = re.compile(r"^\d+(:\d{1,2}){0,2}(\.\d+)?$")
@@ -57,8 +59,8 @@ class Pedido:
 
     def descricao_corte(self) -> str:
         if not self.tem_corte:
-            return "Inteiro"
-        return f"{self.inicio.strip() or 'início'} → {self.fim.strip() or 'fim'}"
+            return tr("Inteiro")
+        return f"{self.inicio.strip() or tr('início')} → {self.fim.strip() or tr('fim')}"
 
 
 def montar_comando(pedido: Pedido, ytdlp: str, pasta_saida: str, ffmpeg: str | None = None) -> list[str]:
@@ -151,5 +153,5 @@ def ler_linha(linha: str) -> Evento:
     if linha.startswith("ERROR:"):
         return Evento("erro", linha[6:].strip())
     if linha.startswith(("[VideoConvertor]", "[ExtractAudio]", "[Merger]", "[FixupM3u8]")):
-        return Evento("fase", "Convertendo…")
+        return Evento("fase", tr("Convertendo…"))
     return Evento("texto", linha)

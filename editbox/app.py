@@ -3,14 +3,15 @@
 import sys
 import time
 
-from PySide6.QtCore import QElapsedTimer, QSize, Qt
+from PySide6.QtCore import QElapsedTimer, QProcess, QSize, Qt
 from PySide6.QtWidgets import (
-    QApplication, QHBoxLayout, QLabel, QListWidget, QListWidgetItem, QMainWindow, QMessageBox, QPushButton,
+    QApplication, QComboBox, QHBoxLayout, QLabel, QListWidget, QListWidgetItem, QMainWindow, QMessageBox, QPushButton,
     QStackedWidget,
     QSplashScreen, QVBoxLayout, QWidget,
 )
 
 from . import APP_IDEALIZADOR, APP_NOME, APP_VERSAO
+from .core.idioma import IDIOMA, IDIOMAS_APP, tr, trocar_idioma
 from .core.marca import desenhar_icone, icone_app, tela_abertura
 from .core.tema import QSS
 from .modulos import MODULOS
@@ -20,7 +21,7 @@ from .modulos.sobre import Sobre, tem_apoio
 class JanelaPrincipal(QMainWindow):
     def __init__(self):
         super().__init__()
-        self.setWindowTitle(f"{APP_NOME}  ·  por {APP_IDEALIZADOR}")
+        self.setWindowTitle(f"{APP_NOME}  ·  " + tr("por {autor}", autor=APP_IDEALIZADOR))
         self.setWindowIcon(icone_app())
         self.resize(1100, 700)
         self.setMinimumSize(860, 560)
@@ -49,14 +50,14 @@ class JanelaPrincipal(QMainWindow):
         self.menu = QListWidget()
         self.menu.setObjectName("menu")
         self.menu.setIconSize(QSize(18, 18))
-        assinatura = QLabel(f"idealizado por<br><b>{APP_IDEALIZADOR}</b>")
+        assinatura = QLabel(tr("idealizado por") + f"<br><b>{APP_IDEALIZADOR}</b>")
         assinatura.setObjectName("assinatura")
-        versao = QLabel(f"versão {APP_VERSAO}")
+        versao = QLabel(tr("versão {v}", v=APP_VERSAO))
         versao.setObjectName("versao")
-        self.btn_apoie = QPushButton("☕  Apoie o projeto")
+        self.btn_apoie = QPushButton("☕  " + tr("Apoie o projeto"))
         self.btn_apoie.setObjectName("apoie")
         self.btn_apoie.setCursor(Qt.PointingHandCursor)
-        self.btn_apoie.setToolTip("Pix ou Ko-fi, e um espaço para mandar sugestões")
+        self.btn_apoie.setToolTip(tr("Pix ou Ko-fi, e um espaço para mandar sugestões"))
         self.btn_apoie.clicked.connect(lambda: self.menu.setCurrentRow(MODULOS.index(Sobre)))
         self.btn_apoie.setVisible(tem_apoio())
         lateral.setStyleSheet("background: #1f232b;")
@@ -64,7 +65,18 @@ class JanelaPrincipal(QMainWindow):
         ll.addWidget(self.menu, 1)
         ll.addWidget(assinatura)
         ll.addWidget(self.btn_apoie)
-        ll.addWidget(versao)
+        self.cb_idioma = QComboBox()
+        self.cb_idioma.setObjectName("idioma")
+        for chave, nome_idioma in IDIOMAS_APP.items():
+            self.cb_idioma.addItem(f"🌐  {nome_idioma}", chave)
+        self.cb_idioma.setCurrentIndex(self.cb_idioma.findData(IDIOMA))
+        self.cb_idioma.setToolTip("Idioma · Language · Idioma")
+        self.cb_idioma.currentIndexChanged.connect(self._trocar_idioma)
+        rodape = QHBoxLayout()
+        rodape.setContentsMargins(0, 0, 10, 6)
+        rodape.addWidget(versao, 1)
+        rodape.addWidget(self.cb_idioma)
+        ll.addLayout(rodape)
 
         self.paginas = QStackedWidget()
         self.modulos = []
@@ -83,14 +95,28 @@ class JanelaPrincipal(QMainWindow):
 
     def closeEvent(self, evento):
         if any(m.ocupado() for m in self.modulos):
-            r = QMessageBox.question(self, "Trabalho em andamento",
-                                     "Ainda tem coisa rodando (download, conversão ou transcrição). Fechar mesmo assim?")
+            r = QMessageBox.question(self, tr("Trabalho em andamento"),
+                                     tr("Ainda tem coisa rodando (download, conversão ou transcrição). Fechar mesmo assim?"))
             if r != QMessageBox.Yes:
                 evento.ignore()
                 return
         for m in self.modulos:
             m.ao_fechar()
         evento.accept()
+
+
+    def _trocar_idioma(self):
+        novo = self.cb_idioma.currentData()
+        if novo == IDIOMA:
+            return
+        trocar_idioma(novo)
+        if any(m.ocupado() for m in self.modulos):
+            QMessageBox.information(self, "EditBox", tr("O idioma muda na próxima vez que você abrir o app."))
+            return
+        # reabre o app já no idioma novo
+        args = sys.argv[1:] if getattr(sys, "frozen", False) else sys.argv
+        QProcess.startDetached(sys.executable, args)
+        self.close()
 
 
 def _nitido(desenho, lado, widget):

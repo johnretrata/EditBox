@@ -18,6 +18,7 @@ from ..core.ytdlp import comando_para_transcrever, corrigir_link, ler_linha as l
 from .base import AvisoFerramentas, Modulo, cartao, rotulo
 from .fila import TabelaFila, abrir_pasta, mostrar_no_explorer
 from .lote import ZonaSoltar
+from ..core.idioma import tr
 
 COL_ARQUIVO = 0
 
@@ -60,7 +61,7 @@ class AvisoMotor(QFrame):
         la.setContentsMargins(14, 10, 14, 10)
         self.txt = QLabel()
         self.txt.setWordWrap(True)
-        self.btn = QPushButton("Instalar motor")
+        self.btn = QPushButton(tr("Instalar motor"))
         self.btn.setObjectName("primario")
         self.btn.clicked.connect(self._instalar)
         la.addWidget(self.txt, 1)
@@ -71,9 +72,9 @@ class AvisoMotor(QFrame):
     def checar(self) -> bool:
         pronto = whisper.motor_pronto()
         if not pronto:
-            self.txt.setText("<b>Falta o motor de transcrição (Whisper).</b> Ele é instalado só na primeira vez, "
-                             f"dentro da pasta do EditBox ({whisper.tamanho_estimado()}). "
-                             "Os modelos são baixados quando você usar cada um.")
+            self.txt.setText(tr("<b>Falta o motor de transcrição (Whisper).</b> Ele é instalado só na primeira vez, "
+                                "dentro da pasta do EditBox ({tamanho}). "
+                                "Os modelos são baixados quando você usar cada um.", tamanho=whisper.tamanho_estimado()))
         self.setVisible(not pronto)
         return pronto
 
@@ -82,7 +83,7 @@ class AvisoMotor(QFrame):
 
     def _instalar(self):
         self.btn.setEnabled(False)
-        self.txt.setText("Começando…")
+        self.txt.setText(tr("Começando…"))
         self._thread = _InstalaMotor()
         self._thread.progresso.connect(self.txt.setText)
         self._thread.terminou.connect(self._pronto)
@@ -92,9 +93,9 @@ class AvisoMotor(QFrame):
         self._thread = None
         self.btn.setEnabled(True)
         if erro:
-            self.btn.setText("Tentar de novo")
-            self.txt.setText(f"<b>A instalação não deu certo.</b> Verifique a internet ou o antivírus e tente de novo."
-                             f"<br><small>{_escapar(erro[-300:])}</small>")
+            self.btn.setText(tr("Tentar de novo"))
+            self.txt.setText(tr("<b>A instalação não deu certo.</b> Verifique a internet ou o antivírus e tente de novo.")
+                             + f"<br><small>{_escapar(erro[-300:])}</small>")
             self.setVisible(True)
         else:
             self.checar()
@@ -106,10 +107,10 @@ def _escapar(texto):
 
 
 class Transcrever(Modulo):
-    NOME = "Transcrever"
+    NOME = tr("Transcrever")
     ICONE = "✎"
-    DESCRICAO = ("Transforma a fala de vídeos e áudios em texto com o Whisper: legenda SRT para o Premiere, "
-                 "texto com tempos e projeto do LosslessCut. Os arquivos ficam na mesma pasta do vídeo.")
+    DESCRICAO = (tr("Transforma a fala de vídeos e áudios em texto com o Whisper: legenda SRT para o Premiere, "
+                 "texto com tempos e projeto do LosslessCut. Os arquivos ficam na mesma pasta do vídeo."))
 
     def montar(self):
         self.execucao: Execucao | None = None
@@ -126,16 +127,16 @@ class Transcrever(Modulo):
         self.layout_raiz.addWidget(self.aviso_links)
 
         # Entrada
-        self.zona = ZonaSoltar("Arraste vídeos, áudios ou pastas para cá")
+        self.zona = ZonaSoltar(tr("Arraste vídeos, áudios ou pastas para cá"))
         self.zona.setMinimumHeight(56)
-        btn_arq = QPushButton("Escolher arquivos…")
+        btn_arq = QPushButton(tr("Escolher arquivos…"))
         btn_arq.clicked.connect(self._escolher_arquivos)
-        btn_pasta = QPushButton("Escolher pasta…")
+        btn_pasta = QPushButton(tr("Escolher pasta…"))
         btn_pasta.clicked.connect(self._escolher_pasta)
         self.ed_link = QLineEdit()
-        self.ed_link.setPlaceholderText("ou cole um link (YouTube, Instagram…) e tecle Enter")
+        self.ed_link.setPlaceholderText(tr("ou cole um link (YouTube, Instagram…) e tecle Enter"))
         self.ed_link.returnPressed.connect(self._adicionar_link)
-        btn_colar = QPushButton("Colar link")
+        btn_colar = QPushButton(tr("Colar link"))
         btn_colar.clicked.connect(self._colar)
         linha = QHBoxLayout()
         linha.addWidget(btn_arq)
@@ -149,14 +150,14 @@ class Transcrever(Modulo):
         for chave, nome in whisper.MODELOS.items():
             self.cb_modelo.addItem(nome, chave)
         self._selecionar(self.cb_modelo, config.get("transcrever_modelo", whisper.MODELO_PADRAO))
-        self.cb_modelo.setToolTip("O modelo é baixado na primeira vez que for usado.\n"
-                                  "Com placa NVIDIA, até o Pesado fica rápido.")
+        self.cb_modelo.setToolTip(tr("O modelo é baixado na primeira vez que for usado.\n"
+                                  "Com placa NVIDIA, até o Pesado fica rápido."))
         self.cb_modelo.currentIndexChanged.connect(lambda: config.set("transcrever_modelo", self.cb_modelo.currentData()))
         self.cb_idioma = QComboBox()
         for chave, nome in whisper.IDIOMAS.items():
             self.cb_idioma.addItem(nome, chave)
         self._selecionar(self.cb_idioma, config.get("transcrever_idioma", "pt"))
-        self.cb_idioma.setToolTip("Escolher o idioma deixa mais preciso.\nUse “Detectar sozinho” se tiver vídeos em línguas diferentes.")
+        self.cb_idioma.setToolTip(tr("Escolher o idioma deixa mais preciso.\nUse “Detectar sozinho” se tiver vídeos em línguas diferentes."))
         self.cb_idioma.currentIndexChanged.connect(lambda: config.set("transcrever_idioma", self.cb_idioma.currentData()))
 
         escolhidos = config.get("transcrever_formatos", whisper.FORMATOS_PADRAO)
@@ -174,7 +175,7 @@ class Transcrever(Modulo):
 
         opcoes = QHBoxLayout()
         opcoes.setSpacing(16)
-        for titulo, w in (("MODELO", self.cb_modelo), ("IDIOMA DA FALA", self.cb_idioma)):
+        for titulo, w in ((tr("MODELO"), self.cb_modelo), (tr("IDIOMA DA FALA"), self.cb_idioma)):
             col = QVBoxLayout()
             col.setSpacing(4)
             col.addWidget(rotulo(titulo))
@@ -183,23 +184,23 @@ class Transcrever(Modulo):
         opcoes.addStretch()
         gerar = QVBoxLayout()
         gerar.setSpacing(6)
-        gerar.addWidget(rotulo("GERAR"))
+        gerar.addWidget(rotulo(tr("GERAR")))
         gerar.addLayout(linha_fmt)
         self.layout_raiz.addWidget(cartao(self.zona, linha, opcoes, gerar))
 
         # Fila
-        self.tabela = TabelaFila([("ARQUIVO", 0), ("DURAÇÃO", 90)])
+        self.tabela = TabelaFila([(tr("ARQUIVO"), 0), (tr("DURAÇÃO"), 90)])
         self.tabela.doubleClicked.connect(self._abrir_item)
         self.layout_raiz.addWidget(self.tabela, 1)
         QShortcut(QKeySequence.Delete, self.tabela, activated=self._remover)
 
         # Rodapé
-        self.ck_abrir = QCheckBox("Abrir pasta ao terminar")
+        self.ck_abrir = QCheckBox(tr("Abrir pasta ao terminar"))
         self.ck_abrir.setChecked(bool(config.get("abrir_pasta_ao_terminar")))
         self.ck_abrir.toggled.connect(lambda v: config.set("abrir_pasta_ao_terminar", v))
-        btn_limpar = QPushButton("Limpar lista")
+        btn_limpar = QPushButton(tr("Limpar lista"))
         btn_limpar.clicked.connect(self._limpar)
-        self.btn_iniciar = QPushButton("Transcrever")
+        self.btn_iniciar = QPushButton(tr("Transcrever"))
         self.btn_iniciar.setObjectName("primario")
         self.btn_iniciar.clicked.connect(self._iniciar_ou_parar)
         rod = QHBoxLayout()
@@ -244,13 +245,13 @@ class Transcrever(Modulo):
 
     def _escolher_arquivos(self):
         exts = " ".join(f"*{e}" for e in whisper.EXT_MIDIA)
-        arquivos, _ = QFileDialog.getOpenFileNames(self, "Escolha vídeos ou áudios",
+        arquivos, _ = QFileDialog.getOpenFileNames(self, tr("Escolha vídeos ou áudios"),
                                                    config.get("transcrever_ultima_pasta", ""),
-                                                   f"Vídeos e áudios ({exts});;Todos (*.*)")
+                                                   tr("Vídeos e áudios") + f" ({exts});;" + tr("Todos") + " (*.*)")
         self.adicionar(arquivos)
 
     def _escolher_pasta(self):
-        pasta = QFileDialog.getExistingDirectory(self, "Escolha a pasta", config.get("transcrever_ultima_pasta", ""))
+        pasta = QFileDialog.getExistingDirectory(self, tr("Escolha a pasta"), config.get("transcrever_ultima_pasta", ""))
         if pasta:
             self.adicionar([pasta])
 
@@ -272,7 +273,7 @@ class Transcrever(Modulo):
         if novos:
             config.set("transcrever_ultima_pasta", str(novos[0].parent))
         elif caminhos:
-            QMessageBox.information(self, self.NOME, "Nenhum vídeo ou áudio encontrado aí.")
+            QMessageBox.information(self, self.NOME, tr("Nenhum vídeo ou áudio encontrado aí."))
         self._atualizar_botoes()
 
     def _colar(self):
@@ -312,7 +313,7 @@ class Transcrever(Modulo):
             for i in self.tabela.itens:
                 if i.estado == "parado":
                     i.estado = "aguardando"
-                    self.tabela.status(i, "Na fila")
+                    self.tabela.status(i, tr("Na fila"))
             self._proximo()
         self._atualizar_botoes()
 
@@ -336,7 +337,7 @@ class Transcrever(Modulo):
         elif item.arquivo and item.arquivo.exists():
             self._transcrever(item)
         else:
-            self._falhou(item, "O arquivo não existe mais.")
+            self._falhou(item, tr("O arquivo não existe mais."))
             self._proximo()
 
     def _pasta_links(self) -> Path:
@@ -347,18 +348,18 @@ class Transcrever(Modulo):
     def _baixar(self, item: Item):
         ytdlp, ffmpeg = self.aviso_links.caminhos.get("yt-dlp"), self.aviso_links.caminhos.get("ffmpeg")
         if not ytdlp:
-            self._falhou(item, "Falta o yt-dlp para baixar links.")
+            self._falhou(item, tr("Falta o yt-dlp para baixar links."))
             self._proximo()
             return
         item.fase = "baixando"
         cmd = comando_para_transcrever(item.origem, str(ytdlp), str(self._pasta_links()), str(ffmpeg) if ffmpeg else None)
-        self._rodar(item, cmd, "Baixando o vídeo…")
+        self._rodar(item, cmd, tr("Baixando o vídeo…"))
 
     def _transcrever(self, item: Item):
         item.fase = "transcrevendo"
         cmd = whisper.montar_comando(item.arquivo, item.arquivo.parent, self.cb_modelo.currentData(),
                                      self.cb_idioma.currentData(), self.formatos(), item.dispositivo)
-        texto = "Recomeçando na CPU…" if item.dispositivo == "cpu" else "Preparando…"
+        texto = tr("Recomeçando na CPU…") if item.dispositivo == "cpu" else tr("Preparando…")
         self._rodar(item, cmd, texto)
 
     def _rodar(self, item: Item, cmd, texto):
@@ -382,7 +383,7 @@ class Transcrever(Modulo):
                 self.tabela.texto(item, COL_ARQUIVO, ev.valor, dica=item.origem)
             elif ev.tipo == "progresso" and ev.percentual is not None:
                 self.tabela.progresso(item, ev.percentual)
-                self.tabela.status(item, f"Baixando {ev.percentual:.0f}%")
+                self.tabela.status(item, tr("Baixando {p}%", p=f"{ev.percentual:.0f}"))
             elif ev.tipo == "arquivo":
                 item.arquivo = Path(ev.valor)
             elif ev.tipo == "erro":
@@ -390,30 +391,33 @@ class Transcrever(Modulo):
             return
 
         ev = whisper.ler_linha(linha)
-        t = ev.get("t")
-        if t == "fase":
+        tipo = ev.get("t")
+        if tipo == "fase":
             self.tabela.progresso(item, None)
-            self.tabela.status(item, ev["v"])
-        elif t == "download":
+            self.tabela.status(item, tr(ev["v"]))
+        elif tipo == "download":
             self.tabela.progresso(item, ev["v"])
-            self.tabela.status(item, f"Baixando o modelo… {ev['v']}%")
-        elif t == "motor":
+            self.tabela.status(item, tr("Baixando o modelo… {p}%", p=ev["v"]))
+        elif tipo == "motor":
             item.registro.append(f"Motor: {ev['v']}")
-            self.tabela.status(item, f"Transcrevendo ({ev['v']})…")
-        elif t == "info":
+            self.tabela.status(item, tr("Transcrevendo ({motor})…", motor=tr(ev["v"])))
+        elif tipo == "info":
             item.duracao = float(ev.get("duracao") or 0)
             self.tabela.texto(item, COL_ARQUIVO + 1, whisper.formatar_tempo(item.duracao))
-        elif t == "prog" and item.duracao:
+        elif tipo == "prog" and item.duracao:
             pct = min(100.0, ev["pos"] / item.duracao * 100)
             self.tabela.progresso(item, pct)
             self.tabela.status(item, f"{pct:.0f}% · {ev['vel']}x")
-        elif t == "aviso":
-            self.tabela.status(item, "Placa falhou, usando a CPU…")
+        elif tipo == "aviso":
+            self.tabela.status(item, tr("Placa falhou, usando a CPU…"))
             self.tabela.progresso(item, None)
-        elif t == "fim":
+        elif tipo == "fim":
             item.gerados = ev.get("arquivos", [])
-        elif t == "erro":
+        elif tipo == "erro":
             item.erro = ev["v"]
+            if ev.get("codigo") == "modelo":
+                item.erro = tr("Não foi possível baixar o modelo “{modelo}”. Verifique a internet e tente de novo.",
+                               modelo=ev["modelo"]) + f"\n\n{ev.get('detalhe', '')}"
 
     def _terminou(self, codigo):
         item, self.atual, self.execucao = self.atual, None, None
@@ -422,17 +426,17 @@ class Transcrever(Modulo):
             return
         if item.estado == "parado":
             self.tabela.progresso(item, 0)
-            self.tabela.status(item, "Parado", "parado")
+            self.tabela.status(item, tr("Parado"), "parado")
         elif item.fase == "baixando":
             if codigo == 0 and item.arquivo and item.arquivo.exists():
                 self.tabela.texto(item, COL_ARQUIVO, item.arquivo.name, dica=str(item.arquivo))
                 self._transcrever(item)
                 return
-            self._falhou(item, item.erro or "Não foi possível baixar o vídeo. Tente “Atualizar yt-dlp” na aba Baixar vídeo.")
+            self._falhou(item, item.erro or tr("Não foi possível baixar o vídeo. Tente “Atualizar yt-dlp” na aba Baixar vídeo."))
         elif codigo == 0 and item.gerados:
             item.estado = "ok"
             self.tabela.progresso(item, 100)
-            self.tabela.status(item, "Pronto ✓", "ok", dica="\n".join(item.gerados))
+            self.tabela.status(item, tr("Pronto ✓"), "ok", dica="\n".join(item.gerados))
             self.pastas_com_saida.add(item.arquivo.parent)
         elif item.dispositivo != "cpu" and _pode_ser_gpu(item, codigo):
             # O processo caiu de vez (ex.: DLL do cuDNN faltando derruba o Python). Plano B: CPU.
@@ -441,22 +445,22 @@ class Transcrever(Modulo):
             self._transcrever(item)
             return
         else:
-            self._falhou(item, item.erro or "\n".join(item.registro[-6:]) or "O motor terminou com erro.")
+            self._falhou(item, item.erro or "\n".join(item.registro[-6:]) or tr("O motor terminou com erro."))
         self._proximo()
 
     def _falhou(self, item: Item, erro: str):
         item.estado = "erro"
         item.erro = erro
         self.tabela.progresso(item, 0)
-        self.tabela.status(item, "Erro: clique 2x", "erro", dica=erro)
+        self.tabela.status(item, tr("Erro: clique 2x"), "erro", dica=erro)
 
     def _atualizar_botoes(self):
         if self.execucao:
-            self.btn_iniciar.setText("Parar")
+            self.btn_iniciar.setText(tr("Parar"))
             self.btn_iniciar.setEnabled(True)
             return
         pendentes = any(i.estado in ("aguardando", "parado") for i in self.tabela.itens)
-        self.btn_iniciar.setText("Transcrever")
+        self.btn_iniciar.setText(tr("Transcrever"))
         self.btn_iniciar.setEnabled(pendentes and whisper.motor_pronto() and bool(self.formatos()))
 
     def _remover(self):
@@ -470,7 +474,7 @@ class Transcrever(Modulo):
     def _abrir_item(self, indice):
         item = self.tabela.itens[indice.row()]
         if item.estado == "erro":
-            QMessageBox.warning(self, "Erro na transcrição", f"{item.origem}\n\n{item.erro}")
+            QMessageBox.warning(self, tr("Erro na transcrição"), f"{item.origem}\n\n{item.erro}")
         elif item.gerados and os.path.exists(item.gerados[0]):
             mostrar_no_explorer(item.gerados[0])
         elif item.arquivo and item.arquivo.exists():

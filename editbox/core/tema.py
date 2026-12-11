@@ -32,6 +32,9 @@ QPushButton#apoie {{
     background: transparent; color: #f2c46d; text-align: left; padding: 8px 12px 0 12px; font-size: 9pt;
 }}
 QPushButton#apoie:hover {{ color: #ffd88f; text-decoration: underline; }}
+QComboBox#idioma {{ background: transparent; border: none; color: {TEXTO_SUAVE}; font-size: 8pt; padding: 2px 4px; }}
+QComboBox#idioma:hover {{ color: {TEXTO}; }}
+QComboBox#idioma::drop-down {{ border: none; width: 0px; }}
 QPlainTextEdit {{
     background: {FUNDO}; border: 1px solid {BORDA}; border-radius: 8px; padding: 6px 8px;
     selection-background-color: {DESTAQUE};

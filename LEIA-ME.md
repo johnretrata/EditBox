@@ -66,6 +66,8 @@ editbox/
     tema.py            cores e visual
     marca.py           ícone e tela de abertura (desenhados por código)
     config.py          configurações salvas
+    idioma.py          idioma da interface (tr("texto"))
+    traducoes.py       textos em inglês e espanhol
     ferramentas.py     acha e baixa yt-dlp / ffmpeg / rclone
     processo.py        roda os programas sem travar a tela
     ytdlp.py           comandos do yt-dlp
@@ -86,9 +88,14 @@ editbox/
 
 Os links ficam em `editbox/__init__.py`: `LINK_PIX`, `LINK_KOFI` e `EMAIL_SUGESTOES`. Link vazio esconde o botão; sem nenhum link, o "☕ Apoie" some do app. O botão Sponsor do GitHub fica em `.github/FUNDING.yml`.
 
+## Idiomas
+
+O app fala português, inglês e espanhol (seletor 🌐 no canto de baixo do menu; troca e reinicia o app). Na primeira vez, ele segue o idioma do Windows. No código, todo texto da tela fica dentro de `tr("...")`, em português. As versões em inglês e espanhol ficam em `editbox/core/traducoes.py`, uma linha por texto.
+
 ### Para criar uma aba nova
 
 1. Crie `editbox/modulos/minha_aba.py` com uma classe que herda de `Modulo` (ou de `LoteFFmpeg`, se for processar arquivos com o ffmpeg: aí só faltam as opções e o comando).
 2. Defina `NOME`, `ICONE`, `DESCRICAO` e monte a tela em `montar()`.
 3. Coloque a classe na lista `MODULOS` em `editbox/modulos/__init__.py`.
-4. Aumente `APP_VERSAO` em `editbox/__init__.py`.
+4. Envolva os textos da tela em `tr("...")` e coloque as traduções em `editbox/core/traducoes.py`.
+5. Aumente `APP_VERSAO` em `editbox/__init__.py`.

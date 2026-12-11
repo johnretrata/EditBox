@@ -17,6 +17,7 @@ from pathlib import Path
 
 from .config import pasta_dados
 from .ferramentas import _baixar, sem_janela
+from .idioma import tr
 
 PASTA_MOTOR = pasta_dados() / "motor_whisper"
 PASTA_PYTHON = PASTA_MOTOR / "python"
@@ -29,28 +30,28 @@ PACOTES = ["faster-whisper>=1.1,<2"]
 PACOTES_NVIDIA = ["nvidia-cublas-cu12==12.*", "nvidia-cudnn-cu12==9.*"]
 
 MODELOS = {
-    "small": "Leve (small): muito rápido · ~470 MB",
-    "turbo": "Médio (turbo): rápido e preciso · ~1,6 GB",
-    "large-v3": "Pesado (large-v3): máxima precisão · ~3 GB",
+    "small": tr("Leve (small): muito rápido · ~470 MB"),
+    "turbo": tr("Médio (turbo): rápido e preciso · ~1,6 GB"),
+    "large-v3": tr("Pesado (large-v3): máxima precisão · ~3 GB"),
 }
 MODELO_PADRAO = "turbo"
 
 IDIOMAS = {
-    "auto": "Detectar sozinho",
-    "pt": "Português",
-    "en": "Inglês",
-    "es": "Espanhol",
-    "fr": "Francês",
-    "it": "Italiano",
-    "de": "Alemão",
-    "ja": "Japonês",
+    "auto": tr("Detectar sozinho"),
+    "pt": tr("Português"),
+    "en": tr("Inglês"),
+    "es": tr("Espanhol"),
+    "fr": tr("Francês"),
+    "it": tr("Italiano"),
+    "de": tr("Alemão"),
+    "ja": tr("Japonês"),
 }
 
 FORMATOS = {
-    "srt": ("Legenda SRT", "Para importar no Premiere (Arquivo › Importar) ou no DaVinci."),
-    "txt": ("Texto com tempos", "NOME_TRANSCRICAO.txt: uma frase por linha com [início --> fim]."),
-    "palavras": ("Palavra por palavra", "NOME_PALAVRAS.txt: o tempo de cada palavra."),
-    "llc": ("LosslessCut (.llc)", "Abre o vídeo no LosslessCut já cortado nos trechos de fala."),
+    "srt": (tr("Legenda SRT"), tr("Para importar no Premiere (Arquivo › Importar) ou no DaVinci.")),
+    "txt": (tr("Texto com tempos"), tr("NOME_TRANSCRICAO.txt: uma frase por linha com [início --> fim].")),
+    "palavras": (tr("Palavra por palavra"), tr("NOME_PALAVRAS.txt: o tempo de cada palavra.")),
+    "llc": ("LosslessCut (.llc)", tr("Abre o vídeo no LosslessCut já cortado nos trechos de fala.")),
 }
 FORMATOS_PADRAO = ["srt", "txt", "palavras", "llc"]
 
@@ -90,7 +91,7 @@ def tem_nvidia() -> bool:
 
 
 def tamanho_estimado() -> str:
-    return "~350 MB, mais ~1,3 GB para a placa NVIDIA" if tem_nvidia() else "~350 MB"
+    return tr("~350 MB, mais ~1,3 GB para a placa NVIDIA") if tem_nvidia() else "~350 MB"
 
 
 def _rodar(cmd, aviso, etapa):
@@ -108,7 +109,7 @@ def _rodar(cmd, aviso, etapa):
         ultimas = (ultimas + [linha])[-8:]
         aviso(f"{etapa} {linha[:110]}")
     if p.wait() != 0:
-        raise RuntimeError("\n".join(ultimas[-4:]) or f"{etapa} falhou")
+        raise RuntimeError("\n".join(ultimas[-4:]) or tr("{etapa} falhou", etapa=etapa))
 
 
 def _configurar_pth():
@@ -127,26 +128,26 @@ def instalar_motor(aviso=lambda texto: None):
 
     if sys.platform == "win32":
         zip_py = PASTA_MOTOR / "python.zip"
-        _baixar(URL_PYTHON, zip_py, lambda p: aviso(f"[1/4] Baixando o Python do motor… {p}%"))
+        _baixar(URL_PYTHON, zip_py, lambda p: aviso(tr("[1/4] Baixando o Python do motor… {p}%", p=p)))
         with zipfile.ZipFile(zip_py) as z:
             z.extractall(PASTA_PYTHON)
         zip_py.unlink(missing_ok=True)
         _configurar_pth()
         get_pip = PASTA_MOTOR / "get-pip.py"
         _baixar(URL_GET_PIP, get_pip)
-        _rodar([str(python_motor()), str(get_pip), "--no-warn-script-location"], aviso, "[2/4] Preparando o pip…")
+        _rodar([str(python_motor()), str(get_pip), "--no-warn-script-location"], aviso, tr("[2/4] Preparando o pip…"))
         get_pip.unlink(missing_ok=True)
     else:
         # Linux/macOS (para quem desenvolve): um venv com o Python que está rodando o app
-        _rodar([sys.executable, "-m", "venv", str(PASTA_PYTHON)], aviso, "[2/4] Criando ambiente…")
+        _rodar([sys.executable, "-m", "venv", str(PASTA_PYTHON)], aviso, tr("[2/4] Criando ambiente…"))
 
     pip = [str(python_motor()), "-m", "pip", "install", "--upgrade", "--no-warn-script-location"]
-    _rodar(pip + PACOTES, aviso, "[3/4] Instalando o faster-whisper…")
+    _rodar(pip + PACOTES, aviso, tr("[3/4] Instalando o faster-whisper…"))
     if tem_nvidia():
-        _rodar(pip + PACOTES_NVIDIA, aviso, "[4/4] Placa NVIDIA: instalando CUDA (demora)…")
+        _rodar(pip + PACOTES_NVIDIA, aviso, tr("[4/4] Placa NVIDIA: instalando CUDA (demora)…"))
 
-    aviso("Conferindo a instalação…")
-    _rodar([str(python_motor()), "-c", "import faster_whisper"], aviso, "Conferindo…")
+    aviso(tr("Conferindo a instalação…"))
+    _rodar([str(python_motor()), "-c", "import faster_whisper"], aviso, tr("Conferindo…"))
     MARCA_PRONTO.write_text("ok\n", encoding="utf-8")
 
 

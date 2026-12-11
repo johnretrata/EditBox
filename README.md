@@ -30,7 +30,7 @@ O EditBox junta, num só programa, as tarefas repetitivas de quem edita vídeo:
 | **Google Drive** | Baixa um arquivo ou escolhe o que baixar de uma pasta do Drive. Pede só permissão de leitura. |
 | **Transcrever** | Transforma a fala de vídeos e áudios em texto com o Whisper (faster-whisper): legenda **SRT para o Premiere**, texto com tempos, palavra por palavra e projeto do **LosslessCut** (.llc). Aceita links também. Usa a placa NVIDIA se tiver e volta para a CPU sozinho se ela falhar. O motor é instalado com um clique só por quem for usar. |
 
-Nas abas Converter, Extrair WAV e Transcrever, é só arrastar vídeos ou pastas para a janela.
+Nas abas Converter, Extrair WAV e Transcrever, é só arrastar vídeos ou pastas para a janela. O app está em **português, inglês e espanhol** (escolha no canto de baixo do menu).
 
 Ideias e problemas: use a aba **Sobre** do app (chega por email) ou abra uma [issue](../../issues).
 
@@ -67,7 +67,7 @@ Drag and drop videos or folders onto the Convert, Extract WAV and Transcribe tab
 
 Ideas or bugs: use the app's **Sobre** (About) tab, which sends an email, or open an [issue](../../issues).
 
-The interface is currently in Portuguese. Translations are welcome.
+The interface is available in **English**, Portuguese and Spanish (language picker at the bottom of the sidebar). Translations live in `editbox/core/traducoes.py`; new languages are welcome.
 
 ### Install
 
