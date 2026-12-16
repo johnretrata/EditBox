@@ -17,7 +17,7 @@ from ..core.rclone import (
     ler_link, ler_listagem, ler_stats, tamanho_legivel,
 )
 from .base import AvisoFerramentas, Modulo, cartao, rotulo
-from .fila import TabelaFila, abrir_pasta
+from .fila import TabelaFila, abrir_pasta, mostrar_no_explorer
 from ..core.idioma import tr
 
 PADRAO_PASTA = config.get("pasta_saida")
@@ -85,6 +85,7 @@ class GoogleDrive(Modulo):
 
         self.tabela = TabelaFila([(tr("NOME"), 0), (tr("TAMANHO"), 110)])
         self.tabela.itemChanged.connect(lambda *_: self._atualizar_botoes())
+        self.tabela.doubleClicked.connect(self._abrir_item)
         self.layout_raiz.addWidget(self.tabela, 1)
 
         # Rodapé
@@ -94,16 +95,25 @@ class GoogleDrive(Modulo):
         btn_pasta.clicked.connect(self._escolher_pasta)
         btn_abrir_pasta = QPushButton(tr("Abrir pasta"))
         btn_abrir_pasta.clicked.connect(lambda: abrir_pasta(self._destino()))
+        # Chave própria: a aba Baixar vídeo tem a dela e uma não muda a outra sem a gente ver.
+        self.ck_abrir = QCheckBox(tr("Abrir pasta ao terminar"))
+        self.ck_abrir.setChecked(bool(config.get("drive_abrir_pasta_ao_terminar",
+                                                 config.get("abrir_pasta_ao_terminar"))))
+        self.ck_abrir.toggled.connect(lambda v: config.set("drive_abrir_pasta_ao_terminar", v))
         self.btn_baixar = QPushButton(tr("Baixar marcados"))
         self.btn_baixar.setObjectName("primario")
         self.btn_baixar.clicked.connect(self._baixar_ou_parar)
-        rod = QHBoxLayout()
-        rod.addWidget(rotulo(tr("SALVAR EM")))
-        rod.addWidget(self.lb_pasta, 1)
-        rod.addWidget(btn_pasta)
-        rod.addWidget(btn_abrir_pasta)
-        rod.addWidget(self.btn_baixar)
-        self.layout_raiz.addLayout(rod)
+        rod1 = QHBoxLayout()
+        rod1.addWidget(rotulo(tr("SALVAR EM")))
+        rod1.addWidget(self.lb_pasta, 1)
+        rod1.addWidget(btn_pasta)
+        rod1.addWidget(btn_abrir_pasta)
+        rod2 = QHBoxLayout()
+        rod2.addWidget(self.ck_abrir)
+        rod2.addStretch()
+        rod2.addWidget(self.btn_baixar)
+        self.layout_raiz.addLayout(rod1)
+        self.layout_raiz.addLayout(rod2)
 
         self._checar_conta()
 
@@ -249,7 +259,7 @@ class GoogleDrive(Modulo):
         if not item:
             self.pausado = True
             self._atualizar_botoes()
-            if self.baixou_algo and config.get("abrir_pasta_ao_terminar"):
+            if self.baixou_algo and self.ck_abrir.isChecked():
                 abrir_pasta(self._destino())
             self.baixou_algo = False
             return
@@ -312,6 +322,19 @@ class GoogleDrive(Modulo):
         pronto = bool(self.rclone and self.conectado)
         self.btn_abrir.setEnabled(pronto)
         self.ed_link.setEnabled(pronto)
+
+    def _abrir_item(self, indice):
+        """Duplo clique: item pronto aparece selecionado no Explorer; com erro, mostra o motivo."""
+        item = self.tabela.itens[indice.row()]
+        if item.estado == "erro":
+            QMessageBox.warning(self, "Google Drive",
+                                "\n".join(item.erros[-5:]) or tr("O rclone terminou com erro."))
+        elif item.estado == "ok":
+            caminho = os.path.join(self._destino(), item.nome.rstrip("/")) if not item.arquivo_id else ""
+            if caminho and os.path.exists(caminho):
+                mostrar_no_explorer(caminho)
+            else:
+                abrir_pasta(self._destino())
 
     def _escolher_pasta(self):
         pasta = QFileDialog.getExistingDirectory(self, tr("Onde salvar?"), self._destino())
