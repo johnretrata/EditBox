@@ -24,7 +24,7 @@ UM_DIA = 24 * 3600
 
 @dataclass
 class Versao:
-    numero: str           # "0.5.0"
+    numero: str           # "0.6.0"
     notas: str            # texto da Release (markdown)
     pagina: str           # página da Release no GitHub
     instalador: str = ""  # link direto do .exe
