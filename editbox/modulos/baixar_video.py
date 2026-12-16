@@ -34,7 +34,7 @@ class ItemFila:
 
 class BaixarVideo(Modulo):
     NOME = tr("Baixar vídeo")
-    ICONE = "⬇"
+    ICONE = "baixar"
     DESCRICAO = (tr("Cole links do YouTube, Instagram, TikTok e outros. O vídeo vem em H.264/MP4, "
                  "pronto para o Premiere. Dá para baixar só um trecho."))
 

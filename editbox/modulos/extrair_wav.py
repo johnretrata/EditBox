@@ -13,7 +13,7 @@ from ..core.idioma import tr
 
 class ExtrairWav(LoteFFmpeg):
     NOME = tr("Extrair WAV")
-    ICONE = "♪"
+    ICONE = "wav"
     DESCRICAO = tr("Extrai o áudio em WAV 48 kHz / 16-bit, pronto para edição, mixagem ou transcrição (Whisper).")
     SUBPASTA = "WAV"
     VERBO = tr("Extrair áudio")

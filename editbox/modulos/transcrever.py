@@ -108,7 +108,7 @@ def _escapar(texto):
 
 class Transcrever(Modulo):
     NOME = tr("Transcrever")
-    ICONE = "✎"
+    ICONE = "transcrever"
     DESCRICAO = (tr("Transforma a fala de vídeos e áudios em texto com o Whisper: legenda SRT para o Premiere, "
                  "texto com tempos e projeto do LosslessCut. Os arquivos ficam na mesma pasta do vídeo."))
 

@@ -13,7 +13,7 @@ from ..core.idioma import tr
 
 class ConverterVideos(LoteFFmpeg):
     NOME = tr("Converter vídeos")
-    ICONE = "⟳"
+    ICONE = "converter"
     DESCRICAO = (tr("Converte para H.264 com frame rate constante (CFR) e áudio AAC 48 kHz: "
                  "o formato que o Premiere e o DaVinci abrem sem travar."))
     SUBPASTA = "CONVERTIDOS"

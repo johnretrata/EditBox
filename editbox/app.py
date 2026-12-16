@@ -12,6 +12,7 @@ from PySide6.QtWidgets import (
 
 from . import APP_IDEALIZADOR, APP_NOME, APP_VERSAO
 from .core import atualizacao
+from .core.icones import icone_ferramenta
 from .core.idioma import IDIOMA, IDIOMAS_APP, tr, trocar_idioma
 from .core.marca import desenhar_icone, icone_app, tela_abertura
 from .core.tema import QSS
@@ -51,7 +52,7 @@ class JanelaPrincipal(QMainWindow):
         lm.addWidget(nome, 1)
         self.menu = QListWidget()
         self.menu.setObjectName("menu")
-        self.menu.setIconSize(QSize(18, 18))
+        self.menu.setIconSize(QSize(22, 22))
         assinatura = QLabel(tr("idealizado por") + f"<br><b>{APP_IDEALIZADOR}</b>")
         assinatura.setObjectName("assinatura")
         versao = QLabel(tr("versão {v}", v=APP_VERSAO))
@@ -96,7 +97,7 @@ class JanelaPrincipal(QMainWindow):
             pagina = classe()
             self.modulos.append(pagina)
             self.paginas.addWidget(pagina)
-            QListWidgetItem(f"{classe.ICONE}   {classe.NOME}", self.menu)
+            QListWidgetItem(icone_ferramenta(classe.ICONE), "  " + classe.NOME, self.menu)
 
         self.menu.currentRowChanged.connect(self.paginas.setCurrentIndex)
         self.menu.setCurrentRow(0)
