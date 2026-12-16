@@ -2,7 +2,7 @@
 
 Para criar uma aba nova:
   1. Crie um arquivo em editbox/modulos/ com uma classe que herda de Modulo.
-  2. Defina NOME, ICONE e DESCRICAO, e monte a tela em montar().
+  2. Defina NOME, ICONE (nome do desenho em core/icones.py) e DESCRICAO, e monte a tela em montar().
   3. Adicione a classe na lista MODULOS em editbox/modulos/__init__.py.
 """
 
@@ -10,12 +10,13 @@ from PySide6.QtCore import QThread, Signal
 from PySide6.QtWidgets import QFrame, QHBoxLayout, QLabel, QPushButton, QVBoxLayout, QWidget
 
 from ..core import ferramentas
+from ..core.icones import desenhar_icone_ferramenta
 from ..core.idioma import tr
 
 
 class Modulo(QWidget):
     NOME = "Sem nome"
-    ICONE = "•"
+    ICONE = ""  # nome do desenho em core/icones.py
     DESCRICAO = ""
 
     def __init__(self, parent=None):
@@ -26,10 +27,19 @@ class Modulo(QWidget):
 
         titulo = QLabel(self.NOME)
         titulo.setObjectName("titulo")
+        cabecalho = QHBoxLayout()
+        cabecalho.setSpacing(12)
+        if self.ICONE:
+            icone = QLabel()
+            pm = desenhar_icone_ferramenta(self.ICONE, 96)
+            pm.setDevicePixelRatio(3)  # 32 px na tela, nítido até 300% de zoom
+            icone.setPixmap(pm)
+            cabecalho.addWidget(icone)
+        cabecalho.addWidget(titulo, 1)
         sub = QLabel(self.DESCRICAO)
         sub.setObjectName("subtitulo")
         sub.setWordWrap(True)
-        self.layout_raiz.addWidget(titulo)
+        self.layout_raiz.addLayout(cabecalho)
         self.layout_raiz.addWidget(sub)
 
         self.montar()

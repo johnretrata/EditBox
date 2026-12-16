@@ -36,7 +36,7 @@ def abrir(url: str):
 
 class Sobre(Modulo):
     NOME = tr("Sobre")
-    ICONE = "ⓘ"
+    ICONE = "sobre"
     DESCRICAO = tr("{app} é gratuito e de código aberto. Ideias e avisos de problema ajudam muito.", app=APP_NOME)
 
     def montar(self):

@@ -33,7 +33,7 @@ class ItemDrive:
 
 class GoogleDrive(Modulo):
     NOME = tr("Google Drive")
-    ICONE = "☁"
+    ICONE = "drive"
     DESCRICAO = (tr("Cole o link de um arquivo ou de uma pasta do Drive. Numa pasta, escolha o que baixar. "
                  "O app só pede permissão de leitura na sua conta."))
 
