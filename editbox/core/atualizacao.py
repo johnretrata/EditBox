@@ -19,7 +19,6 @@ from .config import config, modo_portatil
 from .ferramentas import _baixar
 
 URL_API = LINK_GITHUB.replace("https://github.com/", "https://api.github.com/repos/") + "/releases/latest"
-UM_DIA = 24 * 3600
 
 
 @dataclass
@@ -59,10 +58,17 @@ def buscar(timeout=10) -> Versao:
 
 
 def hora_de_buscar() -> bool:
-    """Busca sozinho no máximo uma vez por dia, e só se a pessoa não desligou o aviso."""
-    if not config.get("buscar_atualizacoes", True):
-        return False
-    return time.time() - float(config.get("atualizacao_ultima_busca", 0) or 0) > UM_DIA
+    """Ao abrir o app: busca sempre (é uma consulta leve), a menos que a pessoa tenha desligado o aviso."""
+    return bool(config.get("buscar_atualizacoes", True))
+
+
+def ja_avisou(numero: str) -> bool:
+    """Já mostramos a janela automática dessa versão? (não repetir a cada abertura)"""
+    return config.get("atualizacao_avisada", "") == numero
+
+
+def marcar_avisada(numero: str):
+    config.set("atualizacao_avisada", numero)
 
 
 def pode_instalar_sozinho(v: Versao) -> bool:

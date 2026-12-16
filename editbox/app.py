@@ -3,7 +3,7 @@
 import sys
 import time
 
-from PySide6.QtCore import QElapsedTimer, QProcess, QSize, Qt
+from PySide6.QtCore import QElapsedTimer, QProcess, QSize, Qt, QTimer
 from PySide6.QtWidgets import (
     QApplication, QComboBox, QHBoxLayout, QLabel, QListWidget, QListWidgetItem, QMainWindow, QMessageBox, QPushButton,
     QStackedWidget,
@@ -106,18 +106,26 @@ class JanelaPrincipal(QMainWindow):
         lay.addWidget(self.paginas, 1)
         self.setCentralWidget(raiz)
 
-        # Busca versão nova em segundo plano (no máximo 1x por dia; dá para desligar na aba Sobre)
+        # Busca versão nova em segundo plano ao abrir (dá para desligar na aba Sobre); falhas de rede passam em silêncio
         self._busca = None
         if atualizacao.hora_de_buscar():
-            self._busca = BuscaVersao()
-            self._busca.achou.connect(self._achou_versao)
-            self._busca.start()
+            QTimer.singleShot(1500, self._iniciar_busca)
+
+    def _iniciar_busca(self):
+        self._busca = BuscaVersao()
+        self._busca.achou.connect(self._achou_versao)
+        self._busca.start()
 
     def _achou_versao(self, versao):
-        if versao.mais_nova:
-            self.versao_nova = versao
-            self.btn_nova.setText("⬆  " + tr("Versão {v} disponível", v=versao.numero))
-            self.btn_nova.setVisible(True)
+        if not versao.mais_nova:
+            return
+        self.versao_nova = versao
+        self.btn_nova.setText("⬆  " + tr("Versão {v} disponível", v=versao.numero))
+        self.btn_nova.setVisible(True)
+        # mostra a janela sozinha uma vez por versão (depois fica o botão no menu)
+        if not atualizacao.ja_avisou(versao.numero) and not any(m.ocupado() for m in self.modulos):
+            atualizacao.marcar_avisada(versao.numero)
+            self._mostrar_versao_nova()
 
     def _mostrar_versao_nova(self):
         if self.versao_nova:
