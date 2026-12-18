@@ -45,12 +45,11 @@ class TabelaFila(QTableWidget):
         cab = self.horizontalHeader()
         cab.setDefaultAlignment(Qt.AlignLeft | Qt.AlignVCenter)
         cab.setMinimumSectionSize(50)
+        # Todas as colunas se ajustam arrastando a divisória; só a última (Status) estica para sobrar espaço.
+        cab.setSectionResizeMode(QHeaderView.Interactive)
         for i, (_, larg) in enumerate(colunas + [("", 140), ("", 210)]):
-            if larg:
-                cab.setSectionResizeMode(i, QHeaderView.Interactive)   # o usuário arrasta a divisória
-                self.setColumnWidth(i, larg)
-            else:
-                cab.setSectionResizeMode(i, QHeaderView.Stretch)
+            self.setColumnWidth(i, larg or 360)
+        cab.setStretchLastSection(True)
 
     def selecionados(self):
         return [self.itens[r] for r in sorted({i.row() for i in self.selectedIndexes()})]

@@ -82,8 +82,9 @@ QTableWidget::item {{ padding: 6px; border: none; }}
 QTableWidget::item:selected {{ background: #2a3550; }}
 QHeaderView::section {{
     background: {PAINEL}; color: {TEXTO_SUAVE}; border: none; border-bottom: 1px solid {BORDA};
-    padding: 8px 6px; font-size: 9pt;
+    border-right: 1px solid {BORDA}; padding: 8px 6px; font-size: 9pt;
 }}
+QHeaderView::section:last {{ border-right: none; }}
 
 QProgressBar {{
     background: {FUNDO}; border: none; border-radius: 6px; text-align: center; height: 14px; font-size: 8pt;
