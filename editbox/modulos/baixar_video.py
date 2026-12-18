@@ -107,7 +107,7 @@ class BaixarVideo(Modulo):
         self.layout_raiz.addWidget(cartao(linha_link, grade))
 
         # Fila
-        self.tabela = TabelaFila([(tr("VÍDEO"), 0), (tr("TRECHO"), 130), (tr("FORMATO"), 110)], reordenavel=True)
+        self.tabela = TabelaFila([(tr("VÍDEO"), 0), (tr("TRECHO"), 130), (tr("FORMATO"), 110)], reordenavel=True, chave="baixar_video")
         self.tabela.setSelectionMode(TabelaFila.ExtendedSelection)
         self.tabela.setContextMenuPolicy(Qt.CustomContextMenu)
         self.tabela.customContextMenuRequested.connect(self._menu_item)

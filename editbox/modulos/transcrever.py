@@ -189,7 +189,7 @@ class Transcrever(Modulo):
         self.layout_raiz.addWidget(cartao(self.zona, linha, opcoes, gerar))
 
         # Fila
-        self.tabela = TabelaFila([(tr("ARQUIVO"), 0), (tr("DURAÇÃO"), 90)])
+        self.tabela = TabelaFila([(tr("ARQUIVO"), 0), (tr("DURAÇÃO"), 90)], chave="transcrever")
         self.tabela.doubleClicked.connect(self._abrir_item)
         self.tabela.setContextMenuPolicy(Qt.CustomContextMenu)
         self.tabela.customContextMenuRequested.connect(

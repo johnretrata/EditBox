@@ -83,7 +83,7 @@ class GoogleDrive(Modulo):
         linha_filtro.addWidget(self.ck_todos)
         self.layout_raiz.addLayout(linha_filtro)
 
-        self.tabela = TabelaFila([(tr("NOME"), 0), (tr("TAMANHO"), 110)])
+        self.tabela = TabelaFila([(tr("NOME"), 0), (tr("TAMANHO"), 110)], chave="google_drive")
         self.tabela.itemChanged.connect(lambda *_: self._atualizar_botoes())
         self.tabela.doubleClicked.connect(self._abrir_item)
         self.tabela.setContextMenuPolicy(Qt.CustomContextMenu)
