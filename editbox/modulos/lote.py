@@ -91,7 +91,7 @@ class LoteFFmpeg(Modulo):
         opcoes.addStretch()
         self.layout_raiz.addWidget(cartao(self.zona, linha_btn, opcoes))
 
-        self.tabela = TabelaFila([(tr("ARQUIVO"), 0), (tr("PASTA"), 220)])
+        self.tabela = TabelaFila([(tr("ARQUIVO"), 0), (tr("PASTA"), 220)], chave=type(self).__name__.lower())
         self.tabela.doubleClicked.connect(self._abrir_item)
         self.tabela.setContextMenuPolicy(Qt.CustomContextMenu)
         self.tabela.customContextMenuRequested.connect(

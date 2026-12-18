@@ -4,13 +4,14 @@ import os
 import subprocess
 import sys
 
-from PySide6.QtCore import Qt, QUrl, Signal
+from PySide6.QtCore import Qt, QTimer, QUrl, Signal
 from PySide6.QtGui import QColor, QDesktopServices
 from PySide6.QtWidgets import (
     QAbstractItemView, QHBoxLayout, QHeaderView, QMenu, QProgressBar, QTableWidget, QTableWidgetItem, QWidget,
 )
 
 from ..core import tema
+from ..core.config import config
 from ..core.idioma import tr
 
 CORES = {"ok": tema.OK, "erro": tema.ERRO, "parado": tema.TEXTO_SUAVE}
@@ -21,7 +22,7 @@ class TabelaFila(QTableWidget):
 
     reordenado = Signal()   # o usuário arrastou linhas para outra posição (só com reordenavel=True)
 
-    def __init__(self, colunas, parent=None, reordenavel=False):
+    def __init__(self, colunas, parent=None, reordenavel=False, chave=None):
         super().__init__(0, len(colunas) + 2, parent)
         self.itens = []
         self.n = len(colunas)
@@ -50,6 +51,28 @@ class TabelaFila(QTableWidget):
         for i, (_, larg) in enumerate(colunas + [("", 140), ("", 210)]):
             self.setColumnWidth(i, larg or 360)
         cab.setStretchLastSection(True)
+        # Largura das colunas lembrada entre aberturas: config "colunas_<chave>" = lista de larguras.
+        self._chave_larguras = f"colunas_{chave}" if chave else None
+        if self._chave_larguras:
+            self._restaurar_larguras()
+            self._timer_larg = QTimer(self)
+            self._timer_larg.setSingleShot(True)
+            self._timer_larg.setInterval(400)
+            self._timer_larg.timeout.connect(self._salvar_larguras)
+            cab.sectionResized.connect(lambda *_: self._timer_larg.start())
+
+    def _restaurar_larguras(self):
+        salvo = config.get(self._chave_larguras)
+        if not isinstance(salvo, list) or len(salvo) != self.columnCount():
+            return   # config antigo (sem a chave) ou número de colunas mudou: mantém o padrão
+        for i, larg in enumerate(salvo):
+            if isinstance(larg, int) and 50 <= larg <= 3000:
+                self.setColumnWidth(i, larg)
+
+    def _salvar_larguras(self):
+        larguras = [self.columnWidth(i) for i in range(self.columnCount())]
+        if larguras != config.get(self._chave_larguras):
+            config.set(self._chave_larguras, larguras)
 
     def selecionados(self):
         return [self.itens[r] for r in sorted({i.row() for i in self.selectedIndexes()})]
