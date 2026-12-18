@@ -360,6 +360,10 @@ TEXTOS = [
     ('Mostrar na pasta', 'Show in folder', 'Mostrar en la carpeta'),
     ('Copiar link', 'Copy link', 'Copiar enlace'),
     ('Remover da lista', 'Remove from list', 'Quitar de la lista'),
+    ('Copiar caminho', 'Copy path', 'Copiar ruta'),
+    ('Marcar', 'Check', 'Marcar'),
+    ('Desmarcar', 'Uncheck', 'Desmarcar'),
+    ('Copiar nome', 'Copy name', 'Copiar nombre'),
 ]
 
 EN = {pt: en for pt, en, _ in TEXTOS}
