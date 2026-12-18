@@ -7,7 +7,7 @@ import sys
 from PySide6.QtCore import Qt, QUrl, Signal
 from PySide6.QtGui import QColor, QDesktopServices
 from PySide6.QtWidgets import (
-    QAbstractItemView, QHBoxLayout, QHeaderView, QProgressBar, QTableWidget, QTableWidgetItem, QWidget,
+    QAbstractItemView, QHBoxLayout, QHeaderView, QMenu, QProgressBar, QTableWidget, QTableWidgetItem, QWidget,
 )
 
 from ..core import tema
@@ -50,6 +50,31 @@ class TabelaFila(QTableWidget):
                 self.setColumnWidth(i, larg)
             else:
                 cab.setSectionResizeMode(i, QHeaderView.Stretch)
+
+    def selecionados(self):
+        return [self.itens[r] for r in sorted({i.row() for i in self.selectedIndexes()})]
+
+    def menu_contexto(self, pos, montar):
+        """Menu do botão direito. `montar(itens)` devolve a lista de (texto, função, habilitado); None = separador."""
+        r = self.rowAt(pos.y())
+        if r < 0:
+            return
+        if r not in {i.row() for i in self.selectedIndexes()}:
+            self.selectRow(r)
+        itens = self.selecionados()
+        menu = QMenu(self)
+        funcoes = {}
+        for entrada in montar(itens):
+            if entrada is None:
+                menu.addSeparator()
+                continue
+            texto, funcao, habilitado = entrada
+            acao = menu.addAction(texto)
+            acao.setEnabled(bool(habilitado))
+            funcoes[acao] = funcao
+        escolhida = menu.exec(self.viewport().mapToGlobal(pos))
+        if escolhida in funcoes:
+            funcoes[escolhida]()
 
     # --- linhas
     def adicionar(self, item, textos):

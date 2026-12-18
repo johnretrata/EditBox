@@ -4,7 +4,7 @@ import os
 from dataclasses import dataclass, field
 from pathlib import Path
 
-from PySide6.QtCore import QThread, Signal
+from PySide6.QtCore import Qt, QThread, Signal
 from PySide6.QtGui import QGuiApplication, QKeySequence, QShortcut
 from PySide6.QtWidgets import (
     QCheckBox, QComboBox, QFileDialog, QFrame, QHBoxLayout, QLabel, QLineEdit, QMessageBox, QPushButton,
@@ -191,6 +191,9 @@ class Transcrever(Modulo):
         # Fila
         self.tabela = TabelaFila([(tr("ARQUIVO"), 0), (tr("DURAÇÃO"), 90)])
         self.tabela.doubleClicked.connect(self._abrir_item)
+        self.tabela.setContextMenuPolicy(Qt.CustomContextMenu)
+        self.tabela.customContextMenuRequested.connect(
+            lambda pos: self.tabela.menu_contexto(pos, self._itens_menu))
         self.layout_raiz.addWidget(self.tabela, 1)
         QShortcut(QKeySequence.Delete, self.tabela, activated=self._remover)
 
@@ -469,6 +472,32 @@ class Transcrever(Modulo):
 
     def _limpar(self):
         self.tabela.remover_onde(lambda i: i is not self.atual)
+        self._atualizar_botoes()
+
+    def _itens_menu(self, itens):
+        repetir = [i for i in itens if i.estado in ("erro", "parado", "ok") and i is not self.atual]
+        return [
+            (tr("Mostrar na pasta"), lambda: self._mostrar(itens), True),
+            (tr("Copiar caminho"), lambda: QGuiApplication.clipboard().setText(
+                "\n".join(i.origem for i in itens)), True),
+            None,
+            (tr("Tentar de novo"), lambda: self._repetir(repetir), bool(repetir)),
+            (tr("Remover da lista"), self._remover, any(i is not self.atual for i in itens)),
+        ]
+
+    def _mostrar(self, itens):
+        for item in itens:
+            if item.gerados and os.path.exists(item.gerados[0]):
+                return mostrar_no_explorer(item.gerados[0])
+            if item.arquivo and item.arquivo.exists():
+                return mostrar_no_explorer(str(item.arquivo))
+
+    def _repetir(self, itens):
+        for i in itens:
+            i.estado = "aguardando"
+            i.erro = ""
+            self.tabela.progresso(i, 0)
+            self.tabela.status(i, tr("Na fila"))
         self._atualizar_botoes()
 
     def _abrir_item(self, indice):

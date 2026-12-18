@@ -86,6 +86,9 @@ class GoogleDrive(Modulo):
         self.tabela = TabelaFila([(tr("NOME"), 0), (tr("TAMANHO"), 110)])
         self.tabela.itemChanged.connect(lambda *_: self._atualizar_botoes())
         self.tabela.doubleClicked.connect(self._abrir_item)
+        self.tabela.setContextMenuPolicy(Qt.CustomContextMenu)
+        self.tabela.customContextMenuRequested.connect(
+            lambda pos: self.tabela.menu_contexto(pos, self._itens_menu))
         self.layout_raiz.addWidget(self.tabela, 1)
 
         # Rodapé
@@ -322,6 +325,36 @@ class GoogleDrive(Modulo):
         pronto = bool(self.rclone and self.conectado)
         self.btn_abrir.setEnabled(pronto)
         self.ed_link.setEnabled(pronto)
+
+    def _itens_menu(self, itens):
+        return [
+            (tr("Marcar"), lambda: self._marcar_itens(itens, True), True),
+            (tr("Desmarcar"), lambda: self._marcar_itens(itens, False), True),
+            None,
+            (tr("Mostrar na pasta"), lambda: self._mostrar(itens), any(i.estado == "ok" for i in itens)),
+            (tr("Copiar nome"), lambda: QGuiApplication.clipboard().setText(
+                "\n".join(i.nome.rstrip("/") for i in itens)), True),
+            (tr("Remover da lista"), self._remover_itens, any(i is not self.atual for i in itens)),
+        ]
+
+    def _marcar_itens(self, itens, sim):
+        self.tabela.blockSignals(True)
+        for i in itens:
+            self.tabela.item(self.tabela.linha(i), 0).setCheckState(Qt.Checked if sim else Qt.Unchecked)
+        self.tabela.blockSignals(False)
+        self._atualizar_botoes()
+
+    def _mostrar(self, itens):
+        item = next((i for i in itens if i.estado == "ok"), None)
+        caminho = os.path.join(self._destino(), item.nome.rstrip("/")) if item and not item.arquivo_id else ""
+        if caminho and os.path.exists(caminho):
+            mostrar_no_explorer(caminho)
+        else:
+            abrir_pasta(self._destino())
+
+    def _remover_itens(self):
+        self.tabela.remover_selecionados(lambda i: i is not self.atual)
+        self._atualizar_botoes()
 
     def _abrir_item(self, indice):
         """Duplo clique: item pronto aparece selecionado no Explorer; com erro, mostra o motivo."""
