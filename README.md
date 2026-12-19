@@ -43,7 +43,11 @@ Na página de [Releases](../../releases/latest), baixe um dos dois:
 
 Na primeira vez que uma aba precisar, o app oferece baixar o **yt-dlp**, o **ffmpeg** ou o **rclone** com um clique. Nada é instalado no Windows.
 
-> O Windows pode mostrar "O Windows protegeu o computador", porque o programa ainda não tem assinatura digital paga. Clique em **Mais informações** e depois em **Executar assim mesmo**.
+#### Aviso do Windows SmartScreen
+
+Ao rodar o instalador, o Windows pode mostrar **"O Windows protegeu o computador"**. Isso acontece porque o app é novo e ainda não tem assinatura digital paga; não significa que há algo errado. Clique em **Mais informações** e depois em **Executar assim mesmo**.
+
+Se o navegador bloquear o download, abra o menu do download e escolha **Manter**.
 
 ---
 
@@ -74,7 +78,11 @@ From the [Releases](../../releases/latest) page, download either:
 
 The first time a tab needs **yt-dlp**, **ffmpeg** or **rclone**, the app offers a one-click download. Nothing is installed system-wide.
 
-> Windows SmartScreen may warn about an unrecognized app because the program isn't code-signed yet. Click **More info**, then **Run anyway**.
+#### Windows SmartScreen warning
+
+When you run the installer, Windows may show **"Windows protected your PC"**. This happens because the app is new and doesn't have a paid digital signature yet; it doesn't mean anything is wrong. Click **More info**, then **Run anyway**.
+
+If your browser blocks the download, open the download's menu and choose **Keep**.
 
 ### Add a tool (tab)
 

@@ -42,6 +42,12 @@ Para lançar uma versão nova: mude `APP_VERSAO` em `editbox\__init__.py`, rode 
 
 **Buscar atualizações:** o app consulta a última Release do GitHub (no máximo 1 vez por dia, ao abrir; dá para desligar na aba Sobre, que também tem o botão "Buscar atualizações"). Na versão instalada, "Baixar e instalar" baixa o `-Instalador.exe` da Release e roda. Na portátil, abre a página da Release. Por isso os nomes dos arquivos têm que continuar `...-Instalador.exe` e `...-Portatil.zip`.
 
+## Aviso do Windows SmartScreen
+
+Ao rodar o instalador, o Windows pode mostrar **"O Windows protegeu o computador"**. Isso acontece porque o app é novo e ainda não tem assinatura digital paga; não significa que há algo errado. Clique em **Mais informações** e depois em **Executar assim mesmo**.
+
+Se o navegador bloquear o download, abra o menu do download e escolha **Manter**.
+
 ## O que mudou em relação aos .bat
 
 - **Converter:** a troca automática da GPU para a CPU agora funciona (no .bat ela falhava). NVIDIA com `-b:v 0` para respeitar a qualidade pedida. `.webm`, `.avi` e `.mts` viram `.mp4` ao "manter a extensão" (o .bat tentava gravar H.264 em .webm e falhava). Não sobrescreve: se já existir, cria `nome (2).mp4`. Se você parar no meio, apaga o arquivo pela metade.
