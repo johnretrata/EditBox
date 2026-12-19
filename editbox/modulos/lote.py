@@ -49,6 +49,11 @@ class LoteFFmpeg(Modulo):
     SUBPASTA = "SAIDA"          # pasta criada ao lado de cada vídeo
     VERBO = tr("Processar")         # texto do botão principal
     CHAVE_CONFIG = "lote"       # prefixo das opções salvas
+    EXT_EXTRA = ()              # extensões além das de EXT_VIDEO que a aba aceita
+
+    def verificar(self, entrada: Path) -> str | None:
+        """Texto de erro se este arquivo não puder ser processado agora (ferramenta faltando etc.)."""
+        return None
 
     # --- a aba filha implementa estes três
     def montar_opcoes(self, layout):
@@ -148,8 +153,8 @@ class LoteFFmpeg(Modulo):
         for c in caminhos:
             p = Path(c)
             if p.is_dir():
-                novos += videos_da_pasta(p, self.SUBPASTA)
-            elif p.is_file() and (eh_video(p) or len(caminhos) == 1):
+                novos += videos_da_pasta(p, self.SUBPASTA, self.EXT_EXTRA)
+            elif p.is_file() and (eh_video(p, self.EXT_EXTRA) or len(caminhos) == 1):
                 novos.append(p)
         for p in novos:
             if p in ja or p.parent.name.upper() == self.SUBPASTA:
@@ -195,10 +200,24 @@ class LoteFFmpeg(Modulo):
             self.tabela.status(t, tr("Arquivo sumiu"), "erro", dica=t.erro)
             self._proximo()
             return
+        problema = self.verificar(t.entrada)
+        if problema:
+            t.estado = "erro"
+            t.erro = problema
+            self.tabela.status(t, tr("Erro: clique 2x"), "erro", dica=problema)
+            self._proximo()
+            return
         saida = nome_livre(self.destino(t.entrada))
         saida.parent.mkdir(parents=True, exist_ok=True)
         t.saida = saida
-        t.tentativas = self.comandos(str(self.ffmpeg), t.entrada, saida)
+        try:
+            t.tentativas = self.comandos(str(self.ffmpeg), t.entrada, saida)
+        except Exception as e:  # ex.: .braw que o braw-decode não consegue abrir
+            t.estado = "erro"
+            t.erro = str(e)
+            self.tabela.status(t, tr("Erro: clique 2x"), "erro", dica=t.erro)
+            self._proximo()
+            return
         t.estado = "rodando"
         self._rodar(t)
 

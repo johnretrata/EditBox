@@ -2,11 +2,19 @@
 
 from pathlib import Path
 
-from PySide6.QtWidgets import QComboBox, QVBoxLayout
+from PySide6.QtCore import QUrl
+from PySide6.QtGui import QDesktopServices
+from PySide6.QtWidgets import QComboBox, QPushButton, QVBoxLayout
+
+URL_BLACKMAGIC_RAW = "https://www.blackmagicdesign.com/developer/products/braw/sdk-and-software"
 
 from ..core.config import config
-from ..core.ffmpeg import ENCODERS, saida_converter, tentativas_converter
-from .base import rotulo
+import subprocess
+
+from ..core.ferramentas import localizar_braw_decode, sem_janela
+from ..core.ffmpeg import (ENCODERS, EXT_BRAW, cmd_converter_braw, eh_braw, saida_converter,
+                           tentativas_converter)
+from .base import AvisoFerramentas, rotulo
 from .lote import LoteFFmpeg
 from ..core.idioma import tr
 
@@ -19,6 +27,7 @@ class ConverterVideos(LoteFFmpeg):
     SUBPASTA = "CONVERTIDOS"
     VERBO = tr("Converter tudo")
     CHAVE_CONFIG = "converter"
+    EXT_EXTRA = EXT_BRAW
 
     def montar_opcoes(self, layout):
         self.cb_formato = QComboBox()
@@ -50,4 +59,44 @@ class ConverterVideos(LoteFFmpeg):
         return saida_converter(entrada, self.cb_formato.currentData())
 
     def comandos(self, ffmpeg, entrada, saida):
+        if eh_braw(entrada):
+            bd = localizar_braw_decode()
+            flags = self._flags_braw(bd, entrada)
+            # GPU falhou → tenta a CPU, como nos outros formatos
+            encs = [self.cb_encoder.currentData()] + (["cpu"] if self.cb_encoder.currentData() != "cpu" else [])
+            return [(ENCODERS[e].split(":")[0], cmd_converter_braw(ffmpeg, str(bd), entrada, saida, e, flags))
+                    for e in encs]
         return tentativas_converter(ffmpeg, entrada, saida, self.cb_encoder.currentData())
+
+    def adicionar(self, caminhos):
+        super().adicionar(caminhos)
+        # .braw na fila e sem braw-decode: mostra a faixa com o botão "Baixar agora"
+        if any(eh_braw(t.entrada) for t in self.tabela.itens) and not localizar_braw_decode():
+            if not hasattr(self, "aviso_braw"):
+                self.aviso_braw = AvisoFerramentas(["braw-decode"])
+                # o que exige cadastro/licença da Blackmagic não é baixado pelo app: abre a página oficial
+                btn = QPushButton(tr("Baixar leitor da Blackmagic"))
+                btn.setToolTip(tr("Abre a página oficial da Blackmagic (Blackmagic RAW Player / SDK). "
+                                  "Instale o Blackmagic RAW Player se o .braw não abrir."))
+                btn.clicked.connect(lambda: QDesktopServices.openUrl(QUrl(URL_BLACKMAGIC_RAW)))
+                self.aviso_braw.layout().addWidget(btn)
+                self.layout_raiz.insertWidget(1, self.aviso_braw)
+            self.aviso_braw.checar()
+
+    def verificar(self, entrada: Path):
+        if eh_braw(entrada) and not localizar_braw_decode():
+            return tr("Arquivos .braw (Blackmagic RAW) precisam do braw-decode. Clique em \"Baixar agora\" "
+                      "na faixa amarela no alto da aba e depois em Converter tudo de novo.")
+        return None
+
+    def _flags_braw(self, braw_decode, entrada):
+        try:
+            r = subprocess.run([str(braw_decode), "-c", "bgra", "-f", str(entrada)], capture_output=True,
+                               text=True, creationflags=sem_janela(), timeout=60)
+            ok = r.returncode == 0 and r.stdout.strip()
+        except (OSError, subprocess.SubprocessError):
+            ok = False
+        if not ok:
+            raise RuntimeError(tr("O braw-decode não conseguiu abrir o arquivo. Instale o Blackmagic RAW Player "
+                                  "(botão \"Baixar leitor da Blackmagic\") e tente de novo."))
+        return r.stdout.split()

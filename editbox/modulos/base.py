@@ -6,6 +6,8 @@ Para criar uma aba nova:
   3. Adicione a classe na lista MODULOS em editbox/modulos/__init__.py.
 """
 
+import urllib.error
+
 from PySide6.QtCore import QThread, Signal
 from PySide6.QtWidgets import QFrame, QHBoxLayout, QLabel, QPushButton, QVBoxLayout, QWidget
 
@@ -90,6 +92,9 @@ class _BaixaFerramentas(QThread):
                 funcao, texto = ferramentas.DOWNLOADS[nome]
                 funcao(lambda p, t=texto: self.progresso.emit(tr("Baixando {nome}… {p}%", nome=t, p=p)))
             self.terminou.emit("")
+        except urllib.error.HTTPError as e:
+            # 404: o arquivo ainda não foi publicado; não é problema de internet nem de antivírus
+            self.terminou.emit("404" if e.code == 404 else str(e))
         except Exception as e:  # rede, antivírus, disco cheio…
             self.terminou.emit(str(e))
 
@@ -146,7 +151,11 @@ class AvisoFerramentas(QFrame):
     def _pronto(self, erro):
         self.btn.setEnabled(True)
         self.checar()
-        if erro:
+        if erro == "404":
+            self.txt.setText(tr("<b>Este componente ainda não está disponível para download.</b> "
+                                "Tente de novo numa versão mais nova do EditBox."))
+            self.setVisible(True)
+        elif erro:
             self.txt.setText(tr("<b>Não deu certo:</b> {erro}<br>Verifique a internet ou o antivírus e tente de novo.", erro=erro))
             self.setVisible(True)
         self.mudou.emit()

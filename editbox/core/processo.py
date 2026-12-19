@@ -30,7 +30,16 @@ class Execucao(QObject):
         self._acabou = False
 
     def iniciar(self):
-        self._p.start(self.comando[0], self.comando[1:])
+        produtor = getattr(self.comando, "produtor", None)
+        if produtor and sys.platform == "win32":
+            # braw-decode | ffmpeg num pipe do cmd: o Windows cuida do limite de memória e do fim dos dados
+            # (ligar os dois com QProcess deixava o ffmpeg esperando para sempre no final)
+            linha = subprocess.list2cmdline(list(produtor)) + " | " + subprocess.list2cmdline(list(self.comando))
+            self._p.setProgram("cmd.exe")
+            self._p.setNativeArguments('/c "' + linha + '"')
+            self._p.start()
+        else:
+            self._p.start(self.comando[0], self.comando[1:])
         self._p.closeWriteChannel()  # nenhum programa fica esperando resposta no teclado
 
     def _ler(self):
