@@ -90,8 +90,13 @@ class ConverterVideos(LoteFFmpeg):
         return None
 
     def _flags_braw(self, braw_decode, entrada):
-        r = subprocess.run([str(braw_decode), "-c", "bgra", "-f", str(entrada)], capture_output=True,
-                           text=True, creationflags=sem_janela())
-        if r.returncode != 0 or not r.stdout.strip():
-            raise RuntimeError((r.stderr or r.stdout or tr("O braw-decode não conseguiu abrir o arquivo. Instale o Blackmagic RAW Player (botão \"Baixar leitor da Blackmagic\") e tente de novo.")).strip())
+        try:
+            r = subprocess.run([str(braw_decode), "-c", "bgra", "-f", str(entrada)], capture_output=True,
+                               text=True, creationflags=sem_janela(), timeout=60)
+            ok = r.returncode == 0 and r.stdout.strip()
+        except (OSError, subprocess.SubprocessError):
+            ok = False
+        if not ok:
+            raise RuntimeError(tr("O braw-decode não conseguiu abrir o arquivo. Instale o Blackmagic RAW Player "
+                                  "(botão \"Baixar leitor da Blackmagic\") e tente de novo."))
         return r.stdout.split()

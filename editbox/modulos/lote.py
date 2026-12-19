@@ -210,7 +210,14 @@ class LoteFFmpeg(Modulo):
         saida = nome_livre(self.destino(t.entrada))
         saida.parent.mkdir(parents=True, exist_ok=True)
         t.saida = saida
-        t.tentativas = self.comandos(str(self.ffmpeg), t.entrada, saida)
+        try:
+            t.tentativas = self.comandos(str(self.ffmpeg), t.entrada, saida)
+        except Exception as e:  # ex.: .braw que o braw-decode não consegue abrir
+            t.estado = "erro"
+            t.erro = str(e)
+            self.tabela.status(t, tr("Erro: clique 2x"), "erro", dica=t.erro)
+            self._proximo()
+            return
         t.estado = "rodando"
         self._rodar(t)
 
