@@ -9,6 +9,10 @@ from .ferramentas import sem_janela
 from .idioma import tr
 
 
+_LIMITE = 96 * 1024 * 1024   # máximo de bytes parados entre os dois programas
+_BLOCO = 8 * 1024 * 1024
+
+
 class Execucao(QObject):
     linha = Signal(str)
     terminou = Signal(int)   # código de saída (-1 se nem abriu)
@@ -32,15 +36,30 @@ class Execucao(QObject):
         produtor = getattr(comando, "produtor", None)  # comando com pipe (ex.: braw-decode | ffmpeg)
         if produtor:
             self._produtor = QProcess(self)
-            self._produtor.setStandardOutputProcess(self._p)
+            # Não usamos setStandardOutputProcess: no Windows o ffmpeg nunca recebia o "fim dos dados" e
+            # travava no fim. Repassamos os bytes aqui, com limite de memória (frames 4K têm ~33 MB cada).
             self._produtor.setStandardErrorFile(QProcess.nullDevice())
+            self._produtor.setReadBufferSize(_LIMITE)
+            self._produtor.readyReadStandardOutput.connect(self._bombear)
+            self._produtor.finished.connect(self._bombear)
+            self._p.bytesWritten.connect(self._bombear)
             self._cmd_produtor = produtor
+
+    def _bombear(self, *_):
+        """Passa do produtor (braw-decode) para a entrada do ffmpeg, sem encher a memória."""
+        prod = self._produtor
+        if prod is None or self._acabou or self._p.state() == QProcess.NotRunning:
+            return
+        while prod.bytesAvailable() and self._p.bytesToWrite() < _LIMITE:
+            self._p.write(prod.read(_BLOCO))
+        if prod.state() == QProcess.NotRunning and not prod.bytesAvailable():
+            self._p.closeWriteChannel()  # avisa o ffmpeg que acabaram os dados
 
     def iniciar(self):
         if self._produtor:
             self._p.start(self.comando[0], self.comando[1:])
             self._produtor.start(self._cmd_produtor[0], self._cmd_produtor[1:])
-            return
+            return  # a entrada do ffmpeg fica aberta até o produtor terminar
         self._p.start(self.comando[0], self.comando[1:])
         self._p.closeWriteChannel()  # nenhum programa fica esperando resposta no teclado
 
@@ -55,6 +74,8 @@ class Execucao(QObject):
         if self._acabou:
             return
         self._acabou = True
+        if self._produtor and self._produtor.state() != QProcess.NotRunning:
+            self._produtor.kill()  # o ffmpeg acabou (ou deu erro): o braw-decode não deve continuar
         self._ler()
         if self._buffer.strip():
             self.linha.emit(self._buffer)
