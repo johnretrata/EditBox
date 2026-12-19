@@ -79,7 +79,11 @@ class ComandoBraw(list):
 def cmd_converter_braw(ffmpeg: str, braw_decode: str, entrada: Path, saida: Path, encoder: str,
                        flags_entrada: list[str]) -> ComandoBraw:
     """Vídeo vem do braw-decode (pipe); o áudio o ffmpeg lê direto do .braw."""
-    cmd = [ffmpeg, *_BASE, *flags_entrada, "-i", "pipe:0", "-i", str(entrada),
+    # o braw-decode -f já termina com "-i pipe:0"; garantimos uma só vez
+    flags = list(flags_entrada)
+    if flags[-2:] == ["-i", "pipe:0"]:
+        flags = flags[:-2]
+    cmd = [ffmpeg, *_BASE, *flags, "-i", "pipe:0", "-i", str(entrada),
            "-map", "0:v:0", "-map", "1:a?", *_VIDEO[encoder],
            "-pix_fmt", "yuv420p", "-c:a", "aac", "-b:a", "320k", "-ar", "48000"]
     if saida.suffix.lower() in (".mp4", ".mov", ".m4v"):
