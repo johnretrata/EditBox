@@ -10,7 +10,7 @@ import subprocess
 from ..core.ferramentas import localizar_braw_decode, sem_janela
 from ..core.ffmpeg import (ENCODERS, EXT_BRAW, cmd_converter_braw, eh_braw, saida_converter,
                            tentativas_converter)
-from .base import rotulo
+from .base import AvisoFerramentas, rotulo
 from .lote import LoteFFmpeg
 from ..core.idioma import tr
 
@@ -64,12 +64,19 @@ class ConverterVideos(LoteFFmpeg):
                     for e in encs]
         return tentativas_converter(ffmpeg, entrada, saida, self.cb_encoder.currentData())
 
+    def adicionar(self, caminhos):
+        super().adicionar(caminhos)
+        # .braw na fila e sem braw-decode: mostra a faixa com o botão "Baixar agora"
+        if any(eh_braw(t.entrada) for t in self.tabela.itens) and not localizar_braw_decode():
+            if not hasattr(self, "aviso_braw"):
+                self.aviso_braw = AvisoFerramentas(["braw-decode"])
+                self.layout_raiz.insertWidget(1, self.aviso_braw)
+            self.aviso_braw.checar()
+
     def verificar(self, entrada: Path):
         if eh_braw(entrada) and not localizar_braw_decode():
-            return tr("Arquivos .braw (Blackmagic RAW) precisam do programa braw-decode, que não foi encontrado. "
-                      "Ele usa o SDK gratuito da Blackmagic e precisa ser compilado uma vez "
-                      "(github.com/AkBKukU/braw-decode). Depois, coloque o braw-decode.exe na pasta "
-                      "\"ferramentas\" do EditBox. Alternativa: exporte o clipe pelo DaVinci Resolve.")
+            return tr("Arquivos .braw (Blackmagic RAW) precisam do braw-decode. Clique em \"Baixar agora\" "
+                      "na faixa amarela no alto da aba e depois em Converter tudo de novo.")
         return None
 
     def _flags_braw(self, braw_decode, entrada):
