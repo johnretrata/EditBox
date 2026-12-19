@@ -54,7 +54,8 @@ Name: "{autoprograms}\{#AppName}"; Filename: "{app}\{#AppName}.exe"
 Name: "{autodesktop}\{#AppName}"; Filename: "{app}\{#AppName}.exe"; Tasks: desktopicon
 
 [Run]
-Filename: "{app}\{#AppName}.exe"; Description: "{cm:LaunchProgram,{#AppName}}"; Flags: nowait postinstall skipifsilent
+Filename: "{app}\{#AppName}.exe"; Description: "{cm:LaunchProgram,{#AppName}}"; ; runasoriginaluser: sem isso o app abre como administrador e o Windows bloqueia arrastar arquivos do Explorer para ele
+Flags: nowait postinstall skipifsilent runasoriginaluser
 
 [UninstallDelete]
 ; remove o yt-dlp/ffmpeg/rclone que o app baixou (as configurações e os vídeos ficam)

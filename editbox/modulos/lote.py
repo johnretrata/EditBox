@@ -138,7 +138,8 @@ class LoteFFmpeg(Modulo):
         self.adicionar([u.toLocalFile() for u in e.mimeData().urls() if u.isLocalFile()])
 
     def _escolher_arquivos(self):
-        filtro = tr("Vídeos") + " (*.mp4 *.mov *.mkv *.webm *.avi *.mts *.m2ts *.m4v *.flv *.wmv *.mxf *.ts);;" + tr("Todos") + " (*.*)"
+        extras = "".join(f" *{e}" for e in self.EXT_EXTRA)
+        filtro = tr("Vídeos") + " (*.mp4 *.mov *.mkv *.webm *.avi *.mts *.m2ts *.m4v *.flv *.wmv *.mxf *.ts" + extras + ");;" + tr("Todos") + " (*.*)"
         arquivos, _ = QFileDialog.getOpenFileNames(self, tr("Escolha os vídeos"), config.get(f"{self.CHAVE_CONFIG}_ultima_pasta", ""), filtro)
         self.adicionar(arquivos)
 
