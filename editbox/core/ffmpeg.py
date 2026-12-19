@@ -1,5 +1,6 @@
 """Comandos do ffmpeg (converter e extrair WAV) e leitura do progresso. Sem interface."""
 
+import sys
 import re
 from pathlib import Path
 
@@ -66,6 +67,39 @@ def cmd_converter(ffmpeg: str, entrada: Path, saida: Path, encoder: str) -> list
     if saida.suffix.lower() in (".mp4", ".mov", ".m4v"):
         cmd += ["-movflags", "+faststart"]
     return cmd + ["-y", str(saida)]
+
+
+def caminho_para_braw_decode(entrada: Path) -> Path:
+    """O braw-decode.exe recebe o caminho na página de código ANSI e o trata como UTF-8: com acento
+    (ex.: "ELEIÇÃO") o caminho chega errado e o arquivo não abre. Devolve um caminho só com ASCII para
+    o mesmo arquivo: o nome curto 8.3 ou, se o volume não tiver nomes curtos, uma junção (pasta-atalho)
+    com nome ASCII na pasta temporária. Sem acento, ou se nada funcionar, devolve o próprio caminho."""
+    if sys.platform != "win32" or str(entrada).isascii():
+        return entrada
+    try:
+        import ctypes
+        buf = ctypes.create_unicode_buffer(32768)
+        n = ctypes.windll.kernel32.GetShortPathNameW(str(entrada), buf, len(buf))
+        if 0 < n < len(buf) and buf.value.isascii():
+            return Path(buf.value)
+    except Exception:
+        pass
+    try:
+        import hashlib
+        import subprocess
+        import tempfile
+        if entrada.name.isascii():
+            pasta = entrada.parent
+            junc = Path(tempfile.gettempdir()) / ("editbox_braw_" + hashlib.md5(str(pasta).encode("utf-8")).hexdigest()[:10])
+            if str(junc).isascii():
+                if not junc.exists():
+                    subprocess.run(["cmd.exe", "/c", "mklink", "/J", str(junc), str(pasta)], capture_output=True,
+                                   creationflags=0x08000000, timeout=15)
+                if (junc / entrada.name).exists():
+                    return junc / entrada.name
+    except Exception:
+        pass
+    return entrada
 
 
 class ComandoBraw(list):
