@@ -2,7 +2,11 @@
 
 from pathlib import Path
 
-from PySide6.QtWidgets import QComboBox, QVBoxLayout
+from PySide6.QtCore import QUrl
+from PySide6.QtGui import QDesktopServices
+from PySide6.QtWidgets import QComboBox, QPushButton, QVBoxLayout
+
+URL_BLACKMAGIC_RAW = "https://www.blackmagicdesign.com/developer/products/braw/sdk-and-software"
 
 from ..core.config import config
 import subprocess
@@ -70,6 +74,12 @@ class ConverterVideos(LoteFFmpeg):
         if any(eh_braw(t.entrada) for t in self.tabela.itens) and not localizar_braw_decode():
             if not hasattr(self, "aviso_braw"):
                 self.aviso_braw = AvisoFerramentas(["braw-decode"])
+                # o que exige cadastro/licença da Blackmagic não é baixado pelo app: abre a página oficial
+                btn = QPushButton(tr("Baixar leitor da Blackmagic"))
+                btn.setToolTip(tr("Abre a página oficial da Blackmagic (Blackmagic RAW Player / SDK). "
+                                  "Instale o Blackmagic RAW Player se o .braw não abrir."))
+                btn.clicked.connect(lambda: QDesktopServices.openUrl(QUrl(URL_BLACKMAGIC_RAW)))
+                self.aviso_braw.layout().addWidget(btn)
                 self.layout_raiz.insertWidget(1, self.aviso_braw)
             self.aviso_braw.checar()
 
@@ -83,5 +93,5 @@ class ConverterVideos(LoteFFmpeg):
         r = subprocess.run([str(braw_decode), "-c", "bgra", "-f", str(entrada)], capture_output=True,
                            text=True, creationflags=sem_janela())
         if r.returncode != 0 or not r.stdout.strip():
-            raise RuntimeError((r.stderr or r.stdout or tr("O braw-decode não conseguiu abrir o arquivo.")).strip())
+            raise RuntimeError((r.stderr or r.stdout or tr("O braw-decode não conseguiu abrir o arquivo. Instale o Blackmagic RAW Player (botão \"Baixar leitor da Blackmagic\") e tente de novo.")).strip())
         return r.stdout.split()
