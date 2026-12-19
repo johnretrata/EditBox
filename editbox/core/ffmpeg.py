@@ -27,15 +27,22 @@ _VIDEO = {
 _BASE = ["-hide_banner", "-nostdin", "-progress", "pipe:1", "-stats_period", "0.5"]
 
 
-def eh_video(caminho: Path) -> bool:
-    return caminho.suffix.lower() in EXT_VIDEO
+EXT_BRAW = (".braw",)  # Blackmagic RAW: o ffmpeg não lê; só o Converter aceita, via braw-decode
 
 
-def videos_da_pasta(pasta: Path, ignorar: str) -> list[Path]:
+def eh_video(caminho: Path, extras: tuple = ()) -> bool:
+    return caminho.suffix.lower() in EXT_VIDEO + tuple(extras)
+
+
+def eh_braw(caminho: Path) -> bool:
+    return caminho.suffix.lower() in EXT_BRAW
+
+
+def videos_da_pasta(pasta: Path, ignorar: str, extras: tuple = ()) -> list[Path]:
     """Vídeos da pasta (sem entrar em subpastas), pulando a pasta de saída."""
     if pasta.name.upper() == ignorar.upper():
         return []
-    return sorted(p for p in pasta.iterdir() if p.is_file() and eh_video(p))
+    return sorted(p for p in pasta.iterdir() if p.is_file() and eh_video(p, extras))
 
 
 def nome_livre(caminho: Path) -> Path:
@@ -59,6 +66,26 @@ def cmd_converter(ffmpeg: str, entrada: Path, saida: Path, encoder: str) -> list
     if saida.suffix.lower() in (".mp4", ".mov", ".m4v"):
         cmd += ["-movflags", "+faststart"]
     return cmd + ["-y", str(saida)]
+
+
+class ComandoBraw(list):
+    """Comando do ffmpeg que recebe os quadros do braw-decode pelo pipe (.produtor é o comando do braw-decode)."""
+
+    def __init__(self, cmd, produtor):
+        super().__init__(cmd)
+        self.produtor = produtor
+
+
+def cmd_converter_braw(ffmpeg: str, braw_decode: str, entrada: Path, saida: Path, encoder: str,
+                       flags_entrada: list[str]) -> ComandoBraw:
+    """Vídeo vem do braw-decode (pipe); o áudio o ffmpeg lê direto do .braw."""
+    cmd = [ffmpeg, *_BASE, *flags_entrada, "-i", "pipe:0", "-i", str(entrada),
+           "-map", "0:v:0", "-map", "1:a?", *_VIDEO[encoder],
+           "-pix_fmt", "yuv420p", "-c:a", "aac", "-b:a", "320k", "-ar", "48000"]
+    if saida.suffix.lower() in (".mp4", ".mov", ".m4v"):
+        cmd += ["-movflags", "+faststart"]
+    cmd += ["-y", str(saida)]
+    return ComandoBraw(cmd, [braw_decode, "-c", "bgra", str(entrada)])
 
 
 def tentativas_converter(ffmpeg: str, entrada: Path, saida: Path, encoder: str):

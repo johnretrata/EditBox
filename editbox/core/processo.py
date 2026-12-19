@@ -28,8 +28,19 @@ class Execucao(QObject):
         self._p.finished.connect(self._fim)
         self._p.errorOccurred.connect(self._erro)
         self._acabou = False
+        self._produtor = None
+        produtor = getattr(comando, "produtor", None)  # comando com pipe (ex.: braw-decode | ffmpeg)
+        if produtor:
+            self._produtor = QProcess(self)
+            self._produtor.setStandardOutputProcess(self._p)
+            self._produtor.setStandardErrorFile(QProcess.nullDevice())
+            self._cmd_produtor = produtor
 
     def iniciar(self):
+        if self._produtor:
+            self._p.start(self.comando[0], self.comando[1:])
+            self._produtor.start(self._cmd_produtor[0], self._cmd_produtor[1:])
+            return
         self._p.start(self.comando[0], self.comando[1:])
         self._p.closeWriteChannel()  # nenhum programa fica esperando resposta no teclado
 
@@ -61,6 +72,8 @@ class Execucao(QObject):
     def parar(self, esperar=False):
         """Mata o processo e os filhos dele (o yt-dlp.exe abre um processo filho no Windows)."""
         self.cancelado = True
+        if self._produtor and self._produtor.state() != QProcess.NotRunning:
+            self._produtor.kill()
         if not self.rodando():
             return
         if sys.platform == "win32":

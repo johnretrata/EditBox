@@ -93,6 +93,11 @@ DOWNLOADS = {
 }
 
 
+def localizar_braw_decode() -> Path | None:
+    """braw-decode (não baixa sozinho: precisa ser compilado com o SDK da Blackmagic)."""
+    return localizar("braw-decode")
+
+
 def sem_janela() -> int:
     """Flag para os processos externos não abrirem janela preta no Windows."""
     return 0x08000000 if sys.platform == "win32" else 0  # CREATE_NO_WINDOW

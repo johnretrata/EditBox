@@ -5,7 +5,11 @@ from pathlib import Path
 from PySide6.QtWidgets import QComboBox, QVBoxLayout
 
 from ..core.config import config
-from ..core.ffmpeg import ENCODERS, saida_converter, tentativas_converter
+import subprocess
+
+from ..core.ferramentas import localizar_braw_decode, sem_janela
+from ..core.ffmpeg import (ENCODERS, EXT_BRAW, cmd_converter_braw, eh_braw, saida_converter,
+                           tentativas_converter)
 from .base import rotulo
 from .lote import LoteFFmpeg
 from ..core.idioma import tr
@@ -19,6 +23,7 @@ class ConverterVideos(LoteFFmpeg):
     SUBPASTA = "CONVERTIDOS"
     VERBO = tr("Converter tudo")
     CHAVE_CONFIG = "converter"
+    EXT_EXTRA = EXT_BRAW
 
     def montar_opcoes(self, layout):
         self.cb_formato = QComboBox()
@@ -50,4 +55,26 @@ class ConverterVideos(LoteFFmpeg):
         return saida_converter(entrada, self.cb_formato.currentData())
 
     def comandos(self, ffmpeg, entrada, saida):
+        if eh_braw(entrada):
+            bd = localizar_braw_decode()
+            flags = self._flags_braw(bd, entrada)
+            # GPU falhou → tenta a CPU, como nos outros formatos
+            encs = [self.cb_encoder.currentData()] + (["cpu"] if self.cb_encoder.currentData() != "cpu" else [])
+            return [(ENCODERS[e].split(":")[0], cmd_converter_braw(ffmpeg, str(bd), entrada, saida, e, flags))
+                    for e in encs]
         return tentativas_converter(ffmpeg, entrada, saida, self.cb_encoder.currentData())
+
+    def verificar(self, entrada: Path):
+        if eh_braw(entrada) and not localizar_braw_decode():
+            return tr("Arquivos .braw (Blackmagic RAW) precisam do programa braw-decode, que não foi encontrado. "
+                      "Ele usa o SDK gratuito da Blackmagic e precisa ser compilado uma vez "
+                      "(github.com/AkBKukU/braw-decode). Depois, coloque o braw-decode.exe na pasta "
+                      "\"ferramentas\" do EditBox. Alternativa: exporte o clipe pelo DaVinci Resolve.")
+        return None
+
+    def _flags_braw(self, braw_decode, entrada):
+        r = subprocess.run([str(braw_decode), "-c", "bgra", "-f", str(entrada)], capture_output=True,
+                           text=True, creationflags=sem_janela())
+        if r.returncode != 0 or not r.stdout.strip():
+            raise RuntimeError((r.stderr or r.stdout or tr("O braw-decode não conseguiu abrir o arquivo.")).strip())
+        return r.stdout.split()
