@@ -95,13 +95,22 @@ class ConverterVideos(LoteFFmpeg):
         return None
 
     def _flags_braw(self, braw_decode, entrada):
+        detalhe = ""
+        ok = False
         try:
             r = subprocess.run([str(braw_decode), "-c", "bgra", "-f", str(entrada)], capture_output=True,
-                               text=True, creationflags=sem_janela(), timeout=60)
-            ok = r.returncode == 0 and r.stdout.strip()
-        except (OSError, subprocess.SubprocessError):
-            ok = False
+                               text=True, errors="replace", creationflags=sem_janela(), timeout=60)
+            ok = r.returncode == 0 and bool(r.stdout.strip())
+            if not ok:
+                cod = r.returncode & 0xFFFFFFFF
+                saida = (r.stderr or r.stdout or "").strip()[-600:] or "(sem mensagem)"
+                detalhe = f"código de saída {r.returncode} (0x{cod:08X})\n{saida}"
+        except subprocess.TimeoutExpired:
+            detalhe = "o braw-decode não respondeu em 60 s"
+        except (OSError, subprocess.SubprocessError) as e:
+            detalhe = f"{type(e).__name__}: {e}"
         if not ok:
-            raise RuntimeError(tr("O braw-decode não conseguiu abrir o arquivo. Instale o Blackmagic RAW Player "
-                                  "(botão \"Baixar leitor da Blackmagic\") e tente de novo."))
+            msg = tr("O braw-decode não conseguiu abrir o arquivo. Instale o Blackmagic RAW Player "
+                     "(botão \"Baixar leitor da Blackmagic\") e tente de novo.")
+            raise RuntimeError(f"{msg}\n\nDetalhes técnicos (braw-decode):\n{detalhe}\n{braw_decode}\n{entrada}")
         return r.stdout.split()
