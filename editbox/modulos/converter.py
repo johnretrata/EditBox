@@ -70,16 +70,21 @@ class ConverterVideos(LoteFFmpeg):
 
     def adicionar(self, caminhos):
         super().adicionar(caminhos)
-        # .braw na fila e sem braw-decode: mostra a faixa com o botão "Baixar agora"
-        if any(eh_braw(t.entrada) for t in self.tabela.itens) and not localizar_braw_decode():
+        if not any(eh_braw(t.entrada) for t in self.tabela.itens):
+            return
+        # .braw na fila: sempre oferece o botão que abre a página oficial da Blackmagic
+        # (o que exige cadastro/licença da Blackmagic não é baixado pelo app)
+        if not hasattr(self, "btn_leitor_braw"):
+            self.btn_leitor_braw = QPushButton(tr("Baixar leitor da Blackmagic"))
+            self.btn_leitor_braw.setToolTip(tr("Abre a página oficial da Blackmagic (Blackmagic RAW Player / SDK). "
+                                               "Instale o Blackmagic RAW Player se o .braw não abrir."))
+            self.btn_leitor_braw.clicked.connect(lambda: QDesktopServices.openUrl(QUrl(URL_BLACKMAGIC_RAW)))
+            self.layout_raiz.insertWidget(1, self.btn_leitor_braw)
+        self.btn_leitor_braw.show()
+        # sem braw-decode: mostra também a faixa amarela com o botão "Baixar agora"
+        if not localizar_braw_decode():
             if not hasattr(self, "aviso_braw"):
                 self.aviso_braw = AvisoFerramentas(["braw-decode"])
-                # o que exige cadastro/licença da Blackmagic não é baixado pelo app: abre a página oficial
-                btn = QPushButton(tr("Baixar leitor da Blackmagic"))
-                btn.setToolTip(tr("Abre a página oficial da Blackmagic (Blackmagic RAW Player / SDK). "
-                                  "Instale o Blackmagic RAW Player se o .braw não abrir."))
-                btn.clicked.connect(lambda: QDesktopServices.openUrl(QUrl(URL_BLACKMAGIC_RAW)))
-                self.aviso_braw.layout().addWidget(btn)
                 self.layout_raiz.insertWidget(1, self.aviso_braw)
             self.aviso_braw.checar()
 
