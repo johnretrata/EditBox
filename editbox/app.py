@@ -21,10 +21,23 @@ from .modulos.atualizar import BuscaVersao, JanelaAtualizacao
 from .modulos.sobre import Sobre, tem_apoio
 
 
+def _como_administrador() -> bool:
+    if sys.platform != "win32":
+        return False
+    try:
+        import ctypes
+        return bool(ctypes.windll.shell32.IsUserAnAdmin())
+    except Exception:
+        return False
+
+
 class JanelaPrincipal(QMainWindow):
     def __init__(self):
         super().__init__()
         self.setWindowTitle(f"{APP_NOME}  ·  " + tr("por {autor}", autor=APP_IDEALIZADOR))
+        if _como_administrador():
+            # o Windows não deixa arrastar arquivos de um Explorer comum para um programa elevado
+            self.setWindowTitle(self.windowTitle() + "  ·  " + tr("ADMINISTRADOR: arrastar arquivos não funciona; feche e abra de novo pelo atalho").replace("\n", " "))
         self.setWindowIcon(icone_app())
         self.resize(1100, 700)
         self.setMinimumSize(860, 560)
