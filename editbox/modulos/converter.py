@@ -12,7 +12,7 @@ from ..core.config import config
 import subprocess
 
 from ..core.ferramentas import localizar_braw_decode, sem_janela
-from ..core.ffmpeg import (ENCODERS, EXT_BRAW, cmd_converter_braw, eh_braw, saida_converter,
+from ..core.ffmpeg import (ENCODERS, caminho_para_braw_decode, EXT_BRAW, cmd_converter_braw, eh_braw, saida_converter,
                            tentativas_converter)
 from .base import AvisoFerramentas, rotulo
 from .lote import LoteFFmpeg
@@ -61,11 +61,15 @@ class ConverterVideos(LoteFFmpeg):
     def comandos(self, ffmpeg, entrada, saida):
         if eh_braw(entrada):
             bd = localizar_braw_decode()
-            flags = self._flags_braw(bd, entrada)
+            ent_bd = caminho_para_braw_decode(entrada)  # o braw-decode não lê caminhos com acento
+            flags = self._flags_braw(bd, ent_bd)
             # GPU falhou → tenta a CPU, como nos outros formatos
             encs = [self.cb_encoder.currentData()] + (["cpu"] if self.cb_encoder.currentData() != "cpu" else [])
-            return [(ENCODERS[e].split(":")[0], cmd_converter_braw(ffmpeg, str(bd), entrada, saida, e, flags))
-                    for e in encs]
+            res = [(ENCODERS[e].split(":")[0], cmd_converter_braw(ffmpeg, str(bd), entrada, saida, e, flags))
+                   for e in encs]
+            for _, c in res:
+                c.produtor[-1] = str(ent_bd)
+            return res
         return tentativas_converter(ffmpeg, entrada, saida, self.cb_encoder.currentData())
 
     def adicionar(self, caminhos):
