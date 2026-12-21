@@ -103,6 +103,8 @@ class LoteFFmpeg(Modulo):
             lambda pos: self.tabela.menu_contexto(pos, self._itens_menu))
         self.layout_raiz.addWidget(self.tabela, 1)
         QShortcut(QKeySequence.Delete, self.tabela, activated=self._remover)
+        self.tabela.ao_limpar = self._limpar
+        self.tabela.persistir(type(self).__name__.lower(), self._item_para_dict, self._item_de_dict)
 
         self.ck_abrir = QCheckBox(tr("Abrir pasta ao terminar"))
         self.ck_abrir.setChecked(bool(config.get("abrir_pasta_ao_terminar")))
@@ -118,7 +120,7 @@ class LoteFFmpeg(Modulo):
         rod.addWidget(btn_limpar)
         rod.addWidget(self.btn_iniciar)
         self.layout_raiz.addLayout(rod)
-        self._atualizar_botoes()
+        self._restaurar_lista()
 
     @property
     def ffmpeg(self):
@@ -282,7 +284,25 @@ class LoteFFmpeg(Modulo):
         self._atualizar_botoes()
 
     def _limpar(self):
-        self.tabela.remover_onde(lambda t: t is not self.atual)
+        self.tabela.limpar_confirmando(lambda t: t is not self.atual)
+        self._atualizar_botoes()
+
+    # --- lista guardada entre aberturas (nada recomeça sozinho)
+    @staticmethod
+    def _item_para_dict(t: Trabalho):
+        return {"entrada": str(t.entrada), "estado": t.estado, "saida": str(t.saida) if t.saida else "", "erro": t.erro}
+
+    @staticmethod
+    def _item_de_dict(d):
+        return Trabalho(Path(d["entrada"]), estado=d.get("estado", "parado"),
+                        saida=Path(d["saida"]) if d.get("saida") else None, erro=d.get("erro", ""))
+
+    def _restaurar_lista(self):
+        for t in self.tabela.restaurar():
+            if t.estado in ("aguardando", "rodando", "parado"):
+                t.estado = "parado"
+                self.tabela.progresso(t, 0)
+                self.tabela.status(t, tr("Parado"), "parado")
         self._atualizar_botoes()
 
     def _itens_menu(self, itens):

@@ -196,6 +196,8 @@ class Transcrever(Modulo):
             lambda pos: self.tabela.menu_contexto(pos, self._itens_menu))
         self.layout_raiz.addWidget(self.tabela, 1)
         QShortcut(QKeySequence.Delete, self.tabela, activated=self._remover)
+        self.tabela.ao_limpar = self._limpar
+        self.tabela.persistir("transcrever", self._item_para_dict, self._item_de_dict)
 
         # Rodapé
         self.ck_abrir = QCheckBox(tr("Abrir pasta ao terminar"))
@@ -212,7 +214,7 @@ class Transcrever(Modulo):
         rod.addWidget(btn_limpar)
         rod.addWidget(self.btn_iniciar)
         self.layout_raiz.addLayout(rod)
-        self._atualizar_botoes()
+        self._restaurar_lista()
 
     @staticmethod
     def _selecionar(combo, valor):
@@ -471,7 +473,29 @@ class Transcrever(Modulo):
         self._atualizar_botoes()
 
     def _limpar(self):
-        self.tabela.remover_onde(lambda i: i is not self.atual)
+        self.tabela.limpar_confirmando(lambda i: i is not self.atual)
+        self._atualizar_botoes()
+
+    # --- lista guardada entre aberturas (nada recomeça sozinho)
+    @staticmethod
+    def _item_para_dict(i: Item):
+        return {"origem": i.origem, "link": i.link, "arquivo": str(i.arquivo) if i.arquivo else "",
+                "estado": i.estado, "dispositivo": i.dispositivo, "duracao": i.duracao,
+                "gerados": [str(g) for g in i.gerados], "erro": i.erro}
+
+    @staticmethod
+    def _item_de_dict(d):
+        return Item(d["origem"], link=bool(d.get("link")), arquivo=Path(d["arquivo"]) if d.get("arquivo") else None,
+                    estado=d.get("estado", "parado"), dispositivo=d.get("dispositivo", "auto"),
+                    duracao=float(d.get("duracao", 0)), gerados=list(d.get("gerados", [])), erro=d.get("erro", ""))
+
+    def _restaurar_lista(self):
+        for i in self.tabela.restaurar():
+            if i.estado in ("aguardando", "rodando", "parado"):
+                i.estado = "parado"
+                i.fase = ""
+                self.tabela.progresso(i, 0)
+                self.tabela.status(i, tr("Parado"), "parado")
         self._atualizar_botoes()
 
     def _itens_menu(self, itens):
