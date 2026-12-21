@@ -324,10 +324,10 @@ class GoogleDrive(Modulo):
         if not item:
             return
         if st := ler_stats(linha):
-            pct, vel, eta = st
+            pct, vel, eta, tam = st
             if pct is not None:
                 self.tabela.progresso(item, pct)
-                partes = [f"{pct}%"] + ([vel] if vel else []) + ([tr("falta {tempo}", tempo=eta)] if eta else [])
+                partes = [f"{pct}%"] + ([tam] if tam else []) + ([vel] if vel else []) + ([tr("falta {tempo}", tempo=eta)] if eta else [])
                 self.tabela.status(item, " · ".join(partes))
         elif "ERROR" in linha or "Failed" in linha:
             item.erros.append(re.sub(r"^\S+ \S+ ", "", linha)[-300:])

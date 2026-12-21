@@ -75,7 +75,7 @@ def montar_comando(pedido: Pedido, ytdlp: str, pasta_saida: str, ffmpeg: str | N
         "--print", "before_dl:KITTITULO %(title)s",
         "--print", "after_move:KITARQUIVO %(filepath)s",
         "--progress-template",
-        "download:KITPROG %(progress._percent_str)s|%(progress._speed_str)s|%(progress._eta_str)s",
+        "download:KITPROG %(progress._percent_str)s|%(progress._speed_str)s|%(progress._eta_str)s|%(progress.downloaded_bytes)s|%(progress.total_bytes)s|%(progress.total_bytes_estimate)s",
     ]
     if ffmpeg:
         args += ["--ffmpeg-location", ffmpeg]
@@ -115,12 +115,29 @@ def comando_para_transcrever(link: str, ytdlp: str, pasta_saida: str, ffmpeg: st
         "--print", "before_dl:KITTITULO %(title)s",
         "--print", "after_move:KITARQUIVO %(filepath)s",
         "--progress-template",
-        "download:KITPROG %(progress._percent_str)s|%(progress._speed_str)s|%(progress._eta_str)s",
+        "download:KITPROG %(progress._percent_str)s|%(progress._speed_str)s|%(progress._eta_str)s|%(progress.downloaded_bytes)s|%(progress.total_bytes)s|%(progress.total_bytes_estimate)s",
         "-S", "vcodec:h264,res:720,acodec:m4a", "--merge-output-format", "mp4",
     ]
     if ffmpeg:
         args += ["--ffmpeg-location", ffmpeg]
     return args + ["-o", "%(title).100s [%(id)s].%(ext)s", "--", link]
+
+
+def tamanho_legivel(n: float) -> str:
+    for un in ("B", "KB", "MB", "GB"):
+        if n < 1024:
+            return f"{n:.0f} {un}" if un == "B" else f"{n:.1f} {un}"
+        n /= 1024
+    return f"{n:.1f} TB"
+
+
+def texto_tamanho(baixado: float | None, total: float | None) -> str:
+    """'54.0 MB de 120.0 MB' (ou só o total, se o baixado não vier)."""
+    if not total:
+        return ""
+    if baixado is None:
+        return tamanho_legivel(total)
+    return tr("{a} de {b}", a=tamanho_legivel(baixado), b=tamanho_legivel(total))
 
 
 @dataclass
@@ -130,6 +147,8 @@ class Evento:
     percentual: float | None = None
     velocidade: str = ""
     restante: str = ""
+    baixado: float | None = None
+    total: float | None = None
 
 
 _ANSI = re.compile(r"\x1b\[[0-9;]*m")
@@ -143,13 +162,18 @@ def ler_linha(linha: str) -> Evento:
         return Evento("arquivo", linha[11:])
     if linha.startswith("KITPROG "):
         pct, _, resto = linha[8:].partition("|")
-        vel, _, eta = resto.partition("|")
+        vel, _, resto = resto.partition("|")
+        eta, _, resto = resto.partition("|")
+        campos = resto.split("|")
+        num = lambda t: float(t) if re.fullmatch(r"\d+(\.\d+)?", t.strip()) else None
+        baixado = num(campos[0]) if len(campos) > 0 else None
+        total = (num(campos[1]) if len(campos) > 1 else None) or (num(campos[2]) if len(campos) > 2 else None)
         try:
             valor = float(pct.strip().rstrip("%"))
         except ValueError:
             valor = None
         limpa = lambda s: "" if s.strip() in ("NA", "N/A", "Unknown", "") else s.strip()
-        return Evento("progresso", percentual=valor, velocidade=limpa(vel), restante=limpa(eta))
+        return Evento("progresso", percentual=valor, velocidade=limpa(vel), restante=limpa(eta), baixado=baixado, total=total)
     if linha.startswith("ERROR:"):
         return Evento("erro", linha[6:].strip())
     if linha.startswith(("[VideoConvertor]", "[ExtractAudio]", "[Merger]", "[FixupM3u8]")):
