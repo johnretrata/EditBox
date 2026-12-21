@@ -15,7 +15,7 @@ from ..core import ferramentas, tema
 from ..core.config import config
 from ..core.processo import Execucao
 from ..core.ytdlp import (
-    QUALIDADES, Pedido, corrigir_link, ler_linha, montar_comando, parece_link, tempo_valido,
+    QUALIDADES, Pedido, corrigir_link, ler_linha, montar_comando, texto_tamanho, parece_link, tempo_valido,
 )
 from .base import AvisoFerramentas, Modulo, cartao, rotulo
 from .fila import TabelaFila, abrir_pasta, mostrar_no_explorer
@@ -302,6 +302,8 @@ class BaixarVideo(Modulo):
                 self.tabela.progresso(item, ev.percentual)
                 item.ultimo_pct = ev.percentual
                 partes = [f"{ev.percentual:.0f}%"]
+                if tam := texto_tamanho(ev.baixado, ev.total):
+                    partes.append(tam)
                 if ev.velocidade:
                     partes.append(ev.velocidade)
                 if ev.restante:

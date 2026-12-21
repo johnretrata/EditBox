@@ -38,6 +38,7 @@ TEXTOS = [
     ("Erro (passe o mouse)", "Error (hover for details)", "Error (pasa el mouse)"),
     ("Erro desconhecido.", "Unknown error.", "Error desconocido."),
     ("falta {tempo}", "{tempo} left", "faltan {tempo}"),
+    ("{a} de {b}", "{a} of {b}", "{a} de {b}"),
     ("Colar", "Paste", "Pegar"),
     ("Alterar pasta", "Change folder", "Cambiar carpeta"),
     ("Abrir pasta", "Open folder", "Abrir carpeta"),

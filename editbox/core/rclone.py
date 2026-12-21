@@ -94,16 +94,19 @@ def tamanho_legivel(n: int) -> str:
 
 _PCT = re.compile(r"(\d+)%")
 _VEL = re.compile(r"([\d.]+\s*[KMGT]?i?B/s)")
+_TAM = re.compile(r"([\d.]+\s*[KMGT]?i?B)\s*/\s*([\d.]+\s*[KMGT]?i?B)")
 _ETA = re.compile(r"ETA\s+(\S+)")
 
 
 def ler_stats(linha: str):
-    """'… 10.2 MiB / 100 MiB, 10%, 5.0 MiB/s, ETA 18s' -> (10, '5.0 MiB/s', '18s') ou None."""
+    """'… 10.2 MiB / 100 MiB, 10%, 5.0 MiB/s, ETA 18s' -> (10, '5.0 MiB/s', '18s', '10.2 MiB de 100 MiB') ou None."""
     if "NOTICE" not in linha or "%" not in linha:
         return None
     pct = _PCT.search(linha)
     vel = _VEL.search(linha)
     eta = _ETA.search(linha)
+    tam = _TAM.search(linha)
     return (int(pct.group(1)) if pct else None,
             vel.group(1) if vel else "",
-            eta.group(1).strip(",") if eta and eta.group(1) not in ("-",) else "")
+            eta.group(1).strip(",") if eta and eta.group(1) not in ("-",) else "",
+            tr("{a} de {b}", a=tam.group(1), b=tam.group(2)) if tam else "")
