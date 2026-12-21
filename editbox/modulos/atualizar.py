@@ -12,6 +12,7 @@ from PySide6.QtWidgets import (
 from .. import APP_NOME, APP_VERSAO
 from ..core import atualizacao
 from ..core.idioma import tr
+from ..core.ytdlp import texto_tamanho
 
 
 class BuscaVersao(QThread):
@@ -27,6 +28,7 @@ class BuscaVersao(QThread):
 
 class _BaixaInstalador(QThread):
     progresso = Signal(int)
+    tamanho = Signal(str)
     pronto = Signal(str)
     falhou = Signal(str)
 
@@ -34,9 +36,14 @@ class _BaixaInstalador(QThread):
         super().__init__()
         self.versao = versao
 
+    def _andamento(self, p, feito=0, total=0):
+        self.progresso.emit(p)
+        if feito:
+            self.tamanho.emit(texto_tamanho(feito, total))
+
     def run(self):
         try:
-            self.pronto.emit(str(atualizacao.baixar_instalador(self.versao, self.progresso.emit)))
+            self.pronto.emit(str(atualizacao.baixar_instalador(self.versao, self._andamento)))
         except Exception as e:
             self.falhou.emit(str(e))
 
@@ -102,6 +109,7 @@ class JanelaAtualizacao(QDialog):
         self.lb_status.setText(tr("Baixando o instalador…"))
         self._thread = _BaixaInstalador(self.versao)
         self._thread.progresso.connect(self.barra.setValue)
+        self._thread.tamanho.connect(lambda t: self.lb_status.setText(tr("Baixando o instalador…") + " " + t))
         self._thread.pronto.connect(self._instalar)
         self._thread.falhou.connect(self._falhou)
         self._thread.start()

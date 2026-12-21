@@ -14,6 +14,7 @@ from PySide6.QtWidgets import QFrame, QHBoxLayout, QLabel, QPushButton, QVBoxLay
 from ..core import ferramentas
 from ..core.icones import desenhar_icone_ferramenta
 from ..core.idioma import tr
+from ..core.ytdlp import texto_tamanho
 
 
 class Modulo(QWidget):
@@ -90,7 +91,8 @@ class _BaixaFerramentas(QThread):
         try:
             for nome in self.nomes:
                 funcao, texto = ferramentas.DOWNLOADS[nome]
-                funcao(lambda p, t=texto: self.progresso.emit(tr("Baixando {nome}… {p}%", nome=t, p=p)))
+                funcao(lambda p, feito=0, total=0, t=texto: self.progresso.emit(
+                    tr("Baixando {nome}… {p}%", nome=t, p=p) + (" · " + texto_tamanho(feito, total) if feito else "")))
             self.terminou.emit("")
         except urllib.error.HTTPError as e:
             # 404: o arquivo ainda não foi publicado; não é problema de internet nem de antivírus

@@ -15,7 +15,7 @@ from ..core import ferramentas, tema
 from ..core.config import config
 from ..core.processo import Execucao
 from ..core.ytdlp import (
-    QUALIDADES, Pedido, corrigir_link, ler_linha, montar_comando, texto_tamanho, parece_link, tempo_valido,
+    QUALIDADES, Pedido, corrigir_link, ler_linha, montar_comando, partes_status, parece_link, tempo_valido,
 )
 from .base import AvisoFerramentas, Modulo, cartao, rotulo
 from .fila import TabelaFila, abrir_pasta, mostrar_no_explorer
@@ -305,16 +305,8 @@ class BaixarVideo(Modulo):
             if ev.percentual is not None:
                 self.tabela.progresso(item, ev.percentual)
                 item.ultimo_pct = ev.percentual
-                partes = [f"{ev.percentual:.0f}%"]
-                if tam := texto_tamanho(ev.baixado, ev.total):
-                    partes.append(tam)
-                if ev.velocidade:
-                    partes.append(ev.velocidade)
-                if ev.restante:
-                    partes.append(tr("falta {tempo}", tempo=ev.restante))
-                self.tabela.status(item, " · ".join(partes))
-            else:
-                self.tabela.status(item, tr("Baixando…"))
+            partes = partes_status(ev)
+            self.tabela.status(item, " · ".join(partes) if partes else tr("Baixando…"))
         elif ev.tipo == "fase":
             self.tabela.progresso(item, None)
             self.tabela.status(item, ev.valor)

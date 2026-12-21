@@ -18,6 +18,7 @@ from pathlib import Path
 from .config import pasta_dados
 from .ferramentas import _baixar, sem_janela
 from .idioma import tr
+from .ytdlp import texto_tamanho
 
 PASTA_MOTOR = pasta_dados() / "motor_whisper"
 PASTA_PYTHON = PASTA_MOTOR / "python"
@@ -128,7 +129,8 @@ def instalar_motor(aviso=lambda texto: None):
 
     if sys.platform == "win32":
         zip_py = PASTA_MOTOR / "python.zip"
-        _baixar(URL_PYTHON, zip_py, lambda p: aviso(tr("[1/4] Baixando o Python do motor… {p}%", p=p)))
+        _baixar(URL_PYTHON, zip_py, lambda p, feito=0, total=0: aviso(
+            tr("[1/4] Baixando o Python do motor… {p}%", p=p) + (" · " + texto_tamanho(feito, total) if feito else "")))
         with zipfile.ZipFile(zip_py) as z:
             z.extractall(PASTA_PYTHON)
         zip_py.unlink(missing_ok=True)
@@ -167,6 +169,7 @@ def montar_comando(midia: Path, pasta_saida: Path, modelo: str, idioma: str, for
 
 
 _TQDM = re.compile(r"(\d{1,3})%\|")
+_TQDM_TAM = re.compile(r"\|\s*([\d.]+\s?[kKMGT]?B?)/([\d.]+\s?[kKMGT]?B?)\s*\[")
 
 
 def ler_linha(linha: str) -> dict:
@@ -179,7 +182,9 @@ def ler_linha(linha: str) -> dict:
             pass
     m = _TQDM.search(linha)  # barra de download do modelo (huggingface)
     if m:
-        return {"t": "download", "v": int(m.group(1))}
+        t = _TQDM_TAM.search(linha)  # "1.2G/2.9G": quanto já veio e o total
+        tam = tr("{a} de {b}", a=t.group(1).strip(), b=t.group(2).strip()) if t else ""
+        return {"t": "download", "v": int(m.group(1)), "tam": tam}
     return {"t": "texto", "v": linha}
 
 
