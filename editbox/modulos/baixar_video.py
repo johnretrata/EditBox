@@ -116,6 +116,7 @@ class BaixarVideo(Modulo):
         self.tabela.doubleClicked.connect(self._abrir_item)
         self.layout_raiz.addWidget(self.tabela, 1)
         QShortcut(QKeySequence.Delete, self.tabela, activated=self._remover)
+        self.tabela.ao_limpar = self._limpar_tudo
 
         # Rodapé
         self.lb_pasta = QLabel()
@@ -133,6 +134,8 @@ class BaixarVideo(Modulo):
         btn_atualizar.clicked.connect(self._atualizar_ytdlp)
         btn_limpar = QPushButton(tr("Limpar concluídos"))
         btn_limpar.clicked.connect(self._limpar_concluidos)
+        btn_limpar_tudo = QPushButton(tr("Limpar lista"))
+        btn_limpar_tudo.clicked.connect(self._limpar_tudo)
         self.btn_parar = QPushButton(tr("Parar"))
         self.btn_parar.clicked.connect(self._parar_ou_continuar)
 
@@ -146,6 +149,7 @@ class BaixarVideo(Modulo):
         rod2.addStretch()
         rod2.addWidget(btn_atualizar)
         rod2.addWidget(btn_limpar)
+        rod2.addWidget(btn_limpar_tudo)
         rod2.addWidget(self.btn_parar)
         self.layout_raiz.addLayout(rod1)
         self.layout_raiz.addLayout(rod2)
@@ -371,6 +375,11 @@ class BaixarVideo(Modulo):
         self._salvar()
         self._atualizar_botoes()
 
+    def _limpar_tudo(self):
+        self.tabela.limpar_confirmando(lambda i: i is not self.atual)
+        self._salvar()
+        self._atualizar_botoes()
+
     def _limpar_concluidos(self):
         self.tabela.remover_onde(lambda i: i.estado == "ok")
         self._salvar()
@@ -397,7 +406,8 @@ class BaixarVideo(Modulo):
 
     def _menu_item(self, pos):
         r = self.tabela.rowAt(pos.y())
-        if r < 0:
+        if r < 0:   # área vazia: só "Selecionar tudo" e "Limpar lista"
+            self.tabela.menu_contexto(pos, lambda itens: [])
             return
         if r not in {i.row() for i in self.tabela.selectedIndexes()}:
             self.tabela.selectRow(r)
@@ -420,6 +430,9 @@ class BaixarVideo(Modulo):
         a_copiar = menu.addAction(tr("Copiar link"))
         a_remover = menu.addAction(tr("Remover da lista"))
         a_remover.setEnabled(any(i is not self.atual for i in itens))
+        menu.addSeparator()
+        a_todos = menu.addAction(tr("Selecionar tudo") + "\tCtrl+A")
+        a_limpar = menu.addAction(tr("Limpar lista…"))
         menu.setToolTipsVisible(True)
         escolhida = menu.exec(self.tabela.viewport().mapToGlobal(pos))
         if escolhida is None:
@@ -444,6 +457,10 @@ class BaixarVideo(Modulo):
             QGuiApplication.clipboard().setText("\n".join(i.pedido.link for i in itens))
         elif escolhida is a_remover:
             self._remover()
+        elif escolhida is a_todos:
+            self.tabela.selectAll()
+        elif escolhida is a_limpar:
+            self._limpar_tudo()
 
     def _parar_itens(self, itens, estado):
         rotulo_estado = tr("Pausado") if estado == "pausado" else tr("Parado")

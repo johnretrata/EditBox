@@ -90,6 +90,8 @@ class GoogleDrive(Modulo):
         self.tabela.customContextMenuRequested.connect(
             lambda pos: self.tabela.menu_contexto(pos, self._itens_menu))
         self.layout_raiz.addWidget(self.tabela, 1)
+        self.tabela.ao_limpar = self._limpar
+        self.tabela.persistir("google_drive", self._item_para_dict, self._item_de_dict)
 
         # Rodapé
         self.lb_pasta = QLabel(config.get("drive_pasta", PADRAO_PASTA))
@@ -114,10 +116,14 @@ class GoogleDrive(Modulo):
         rod2 = QHBoxLayout()
         rod2.addWidget(self.ck_abrir)
         rod2.addStretch()
+        btn_limpar = QPushButton(tr("Limpar lista"))
+        btn_limpar.clicked.connect(self._limpar)
+        rod2.addWidget(btn_limpar)
         rod2.addWidget(self.btn_baixar)
         self.layout_raiz.addLayout(rod1)
         self.layout_raiz.addLayout(rod2)
 
+        self._restaurar_lista()
         self._checar_conta()
 
     @property
@@ -222,6 +228,36 @@ class GoogleDrive(Modulo):
         self.tabela.status(item, "")
         self.tabela.blockSignals(False)
 
+    # --- lista guardada entre aberturas (nada baixa sozinho)
+    def _item_para_dict(self, item):
+        return {"nome": item.nome, "tamanho": item.tamanho, "pasta_id": item.pasta_id, "arquivo_id": item.arquivo_id,
+                "estado": item.estado, "erros": item.erros[-5:], "marcado": self._marcado(item)}
+
+    @staticmethod
+    def _item_de_dict(d):
+        item = ItemDrive(d["nome"], d.get("tamanho", 0), d.get("pasta_id"), d.get("arquivo_id"))
+        item.estado = d.get("estado", "listado")
+        item.erros = list(d.get("erros", []))
+        item.marcado_salvo = bool(d.get("marcado"))
+        return item
+
+    def _restaurar_lista(self):
+        self.tabela.blockSignals(True)
+        for item in self.tabela.restaurar():
+            cel = self.tabela.item(self.tabela.linha(item), 0)
+            cel.setFlags(cel.flags() | Qt.ItemIsUserCheckable)
+            cel.setCheckState(Qt.Checked if item.marcado_salvo else Qt.Unchecked)
+            if item.estado in ("aguardando", "rodando"):
+                item.estado = "parado"
+                self.tabela.progresso(item, 0)
+                self.tabela.status(item, tr("Parado"), "parado")
+        self.tabela.blockSignals(False)
+        self._atualizar_botoes()
+
+    def _limpar(self):
+        self.tabela.limpar_confirmando(lambda i: i is not self.atual)
+        self._atualizar_botoes()
+
     def _marcado(self, item):
         return self.tabela.item(self.tabela.linha(item), 0).checkState() == Qt.Checked
 
@@ -316,6 +352,8 @@ class GoogleDrive(Modulo):
         self._proximo()
 
     def _atualizar_botoes(self):
+        self.tabela.agendar_salvar()   # também guarda as caixas marcadas
+        self.tabela.agendar_salvar()   # também guarda as caixas marcadas
         if self.execucao and self.atual:
             self.btn_baixar.setText(tr("Parar"))
             self.btn_baixar.setEnabled(True)
