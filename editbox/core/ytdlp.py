@@ -75,7 +75,7 @@ def montar_comando(pedido: Pedido, ytdlp: str, pasta_saida: str, ffmpeg: str | N
         "--print", "before_dl:KITTITULO %(title)s",
         "--print", "after_move:KITARQUIVO %(filepath)s",
         "--progress-template",
-        "download:KITPROG %(progress._percent_str)s|%(progress._speed_str)s|%(progress._eta_str)s|%(progress.downloaded_bytes)s|%(progress.total_bytes)s|%(progress.total_bytes_estimate)s",
+        "download:KITPROG %(progress._percent_str)s|%(progress._speed_str)s|%(progress._eta_str)s|%(progress.downloaded_bytes)s|%(progress.total_bytes)s|%(progress.total_bytes_estimate)s|%(info.filesize)s|%(info.filesize_approx)s",
     ]
     if ffmpeg:
         args += ["--ffmpeg-location", ffmpeg]
@@ -115,7 +115,7 @@ def comando_para_transcrever(link: str, ytdlp: str, pasta_saida: str, ffmpeg: st
         "--print", "before_dl:KITTITULO %(title)s",
         "--print", "after_move:KITARQUIVO %(filepath)s",
         "--progress-template",
-        "download:KITPROG %(progress._percent_str)s|%(progress._speed_str)s|%(progress._eta_str)s|%(progress.downloaded_bytes)s|%(progress.total_bytes)s|%(progress.total_bytes_estimate)s",
+        "download:KITPROG %(progress._percent_str)s|%(progress._speed_str)s|%(progress._eta_str)s|%(progress.downloaded_bytes)s|%(progress.total_bytes)s|%(progress.total_bytes_estimate)s|%(info.filesize)s|%(info.filesize_approx)s",
         "-S", "vcodec:h264,res:720,acodec:m4a", "--merge-output-format", "mp4",
     ]
     if ffmpeg:
@@ -131,13 +131,14 @@ def tamanho_legivel(n: float) -> str:
     return f"{n:.1f} TB"
 
 
-def texto_tamanho(baixado: float | None, total: float | None) -> str:
-    """'54.0 MB de 120.0 MB' (ou só o total, se o baixado não vier)."""
+def texto_tamanho(baixado: float | None, total: float | None, estimado: bool = False) -> str:
+    """'54.0 MB de 120.0 MB' (com '~' no total se for estimado; só o baixado se o total não existir)."""
     if not total:
-        return ""
+        return tr("{a} baixados", a=tamanho_legivel(baixado)) if baixado else ""
+    til = "~" if estimado else ""
     if baixado is None:
-        return tamanho_legivel(total)
-    return tr("{a} de {b}", a=tamanho_legivel(baixado), b=tamanho_legivel(total))
+        return til + tamanho_legivel(total)
+    return tr("{a} de {b}", a=tamanho_legivel(baixado), b=til + tamanho_legivel(total))
 
 
 @dataclass
@@ -149,6 +150,21 @@ class Evento:
     restante: str = ""
     baixado: float | None = None
     total: float | None = None
+    estimado: bool = False   # True quando o total é uma estimativa (mostrado com '~')
+
+
+def partes_status(ev: "Evento") -> list[str]:
+    """Pedaços do status de um download: porcentagem, tamanho, velocidade e tempo restante."""
+    partes = []
+    if ev.percentual is not None:
+        partes.append(f"{ev.percentual:.0f}%")
+    if tam := texto_tamanho(ev.baixado, ev.total, ev.estimado):
+        partes.append(tam)
+    if ev.velocidade:
+        partes.append(ev.velocidade)
+    if ev.restante:
+        partes.append(tr("falta {tempo}", tempo=ev.restante))
+    return partes
 
 
 _ANSI = re.compile(r"\x1b\[[0-9;]*m")
@@ -167,13 +183,21 @@ def ler_linha(linha: str) -> Evento:
         campos = resto.split("|")
         num = lambda t: float(t) if re.fullmatch(r"\d+(\.\d+)?", t.strip()) else None
         baixado = num(campos[0]) if len(campos) > 0 else None
-        total = (num(campos[1]) if len(campos) > 1 else None) or (num(campos[2]) if len(campos) > 2 else None)
+        campo = lambda i: num(campos[i]) if len(campos) > i else None
+        estimado = False
+        total = campo(1)                       # tamanho exato
+        if not total:
+            total, estimado = campo(2) or campo(4), True   # estimado pelo yt-dlp / tamanho aproximado do formato
+        if not total:
+            total, estimado = campo(3), False  # tamanho informado pelo site
         try:
             valor = float(pct.strip().rstrip("%"))
         except ValueError:
             valor = None
+        if not total and baixado and valor and valor >= 1:   # sem tamanho nenhum: estima pela porcentagem
+            total, estimado = baixado * 100 / valor, True
         limpa = lambda s: "" if s.strip() in ("NA", "N/A", "Unknown", "") else s.strip()
-        return Evento("progresso", percentual=valor, velocidade=limpa(vel), restante=limpa(eta), baixado=baixado, total=total)
+        return Evento("progresso", percentual=valor, velocidade=limpa(vel), restante=limpa(eta), baixado=baixado, total=total, estimado=estimado)
     if linha.startswith("ERROR:"):
         return Evento("erro", linha[6:].strip())
     if linha.startswith(("[VideoConvertor]", "[ExtractAudio]", "[Merger]", "[FixupM3u8]")):

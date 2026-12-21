@@ -14,7 +14,7 @@ from PySide6.QtWidgets import (
 from ..core import tema, whisper
 from ..core.config import config
 from ..core.processo import Execucao
-from ..core.ytdlp import comando_para_transcrever, corrigir_link, ler_linha as ler_linha_ytdlp, parece_link
+from ..core.ytdlp import comando_para_transcrever, corrigir_link, ler_linha as ler_linha_ytdlp, parece_link, partes_status
 from .base import AvisoFerramentas, Modulo, cartao, rotulo
 from .fila import TabelaFila, abrir_pasta, mostrar_no_explorer
 from .lote import ZonaSoltar
@@ -386,9 +386,11 @@ class Transcrever(Modulo):
             ev = ler_linha_ytdlp(linha)
             if ev.tipo == "titulo":
                 self.tabela.texto(item, COL_ARQUIVO, ev.valor, dica=item.origem)
-            elif ev.tipo == "progresso" and ev.percentual is not None:
-                self.tabela.progresso(item, ev.percentual)
-                self.tabela.status(item, tr("Baixando {p}%", p=f"{ev.percentual:.0f}"))
+            elif ev.tipo == "progresso":
+                if ev.percentual is not None:
+                    self.tabela.progresso(item, ev.percentual)
+                partes = partes_status(ev)
+                self.tabela.status(item, " · ".join(partes) if partes else tr("Baixando…"))
             elif ev.tipo == "arquivo":
                 item.arquivo = Path(ev.valor)
             elif ev.tipo == "erro":
@@ -402,7 +404,10 @@ class Transcrever(Modulo):
             self.tabela.status(item, tr(ev["v"]))
         elif tipo == "download":
             self.tabela.progresso(item, ev["v"])
-            self.tabela.status(item, tr("Baixando o modelo… {p}%", p=ev["v"]))
+            partes = [tr("Baixando o modelo… {p}%", p=ev["v"])]
+            if ev.get("tam"):
+                partes.append(ev["tam"])
+            self.tabela.status(item, " · ".join(partes))
         elif tipo == "motor":
             item.registro.append(f"Motor: {ev['v']}")
             self.tabela.status(item, tr("Transcrevendo ({motor})…", motor=tr(ev["v"])))

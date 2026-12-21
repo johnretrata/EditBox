@@ -49,8 +49,8 @@ def _baixar(url: str, destino: Path, progresso=None):
         while bloco := resp.read(256 * 1024):
             saida.write(bloco)
             feito += len(bloco)
-            if progresso and total:
-                progresso(int(feito * 100 / total))
+            if progresso:
+                progresso(int(feito * 100 / total) if total else 0, feito, total)
 
 
 def baixar_ytdlp(progresso=None) -> Path:
