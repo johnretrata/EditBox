@@ -4,6 +4,7 @@ import re
 from dataclasses import dataclass
 
 from .idioma import tr
+from .velocidade import args_ytdlp
 
 QUALIDADES = {
     "melhor": tr("Melhor qualidade em H.264 (Premiere)"),
@@ -79,6 +80,7 @@ def montar_comando(pedido: Pedido, ytdlp: str, pasta_saida: str, ffmpeg: str | N
     ]
     if ffmpeg:
         args += ["--ffmpeg-location", ffmpeg]
+    args += args_ytdlp()
 
     sufixo = ""
     if pedido.tem_corte:
@@ -120,6 +122,7 @@ def comando_para_transcrever(link: str, ytdlp: str, pasta_saida: str, ffmpeg: st
     ]
     if ffmpeg:
         args += ["--ffmpeg-location", ffmpeg]
+    args += args_ytdlp()
     return args + ["-o", "%(title).100s [%(id)s].%(ext)s", "--", link]
 
 

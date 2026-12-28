@@ -8,6 +8,7 @@ import re
 from dataclasses import dataclass
 
 from .idioma import tr
+from .velocidade import args_rclone
 
 REMOTE = "gdrive"
 
@@ -57,7 +58,7 @@ def cmd_listar(rclone, pasta_id):
 
 def cmd_baixar_item(rclone, pasta_id, nome, destino):
     """nome vem do lsf: termina com / quando é subpasta."""
-    base = [rclone, "copy", "--drive-root-folder-id", pasta_id, "--transfers", "8", *_stats()]
+    base = [rclone, "copy", "--drive-root-folder-id", pasta_id, "--transfers", "8", *_stats(), *args_rclone()]
     if nome.endswith("/"):
         sub = nome.rstrip("/")
         return base + [f"{REMOTE}:{sub}", f"{destino}/{sub}"]
@@ -65,7 +66,7 @@ def cmd_baixar_item(rclone, pasta_id, nome, destino):
 
 
 def cmd_baixar_arquivo(rclone, arquivo_id, destino):
-    return [rclone, "backend", "copyid", f"{REMOTE}:", arquivo_id, destino.rstrip("/\\") + "/", *_stats()]
+    return [rclone, "backend", "copyid", f"{REMOTE}:", arquivo_id, destino.rstrip("/\\") + "/", *_stats(), *args_rclone()]
 
 
 def ler_listagem(saida: str):
