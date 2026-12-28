@@ -5,13 +5,14 @@ import time
 
 from PySide6.QtCore import QElapsedTimer, QProcess, QSize, Qt, QTimer
 from PySide6.QtWidgets import (
-    QApplication, QComboBox, QHBoxLayout, QLabel, QListWidget, QListWidgetItem, QMainWindow, QMessageBox, QPushButton,
+    QApplication, QCheckBox, QComboBox, QHBoxLayout, QLabel, QListWidget, QListWidgetItem, QMainWindow, QMenu, QMessageBox, QPushButton,
     QStackedWidget,
-    QSplashScreen, QVBoxLayout, QWidget,
+    QSplashScreen, QSystemTrayIcon, QVBoxLayout, QWidget,
 )
 
 from . import APP_IDEALIZADOR, APP_NOME, APP_VERSAO
 from .core import atualizacao
+from .core.config import config
 from .core.icones import icone_ferramenta
 from .core.idioma import IDIOMA, IDIOMAS_APP, tr, trocar_idioma
 from .core.marca import desenhar_icone, icone_app, tela_abertura
@@ -119,6 +120,9 @@ class JanelaPrincipal(QMainWindow):
         lay.addWidget(self.paginas, 1)
         self.setCentralWidget(raiz)
 
+        self._sair = False
+        self.bandeja = None
+
         # Busca versão nova em segundo plano ao abrir (dá para desligar na aba Sobre); falhas de rede passam em silêncio
         self._busca = None
         if atualizacao.hora_de_buscar():
@@ -144,7 +148,75 @@ class JanelaPrincipal(QMainWindow):
         if self.versao_nova:
             JanelaAtualizacao(self.versao_nova, self).exec()
 
+    # ---------------------------------------------------- fechar (X) e bandeja
+    def _criar_bandeja(self):
+        self.bandeja = QSystemTrayIcon(icone_app(), self)
+        self.bandeja.setToolTip(APP_NOME)
+        menu = QMenu(self)
+        menu.addAction(tr("Abrir {app}", app=APP_NOME), self._reabrir)
+        menu.addSeparator()
+        menu.addAction(tr("Sair"), self._sair_de_vez)
+        self.bandeja.setContextMenu(menu)
+        self.bandeja.activated.connect(
+            lambda motivo: self._reabrir() if motivo in (QSystemTrayIcon.Trigger, QSystemTrayIcon.DoubleClick) else None)
+        self._menu_bandeja = menu
+
+    def _para_bandeja(self):
+        if self.bandeja is None:
+            self._criar_bandeja()
+        self.bandeja.show()
+        self.hide()
+        if not config.get("bandeja_avisou", False):
+            config.set("bandeja_avisou", True)
+            self.bandeja.showMessage(APP_NOME, tr("O {app} continua rodando na bandeja. Clique no ícone para abrir.", app=APP_NOME),
+                                     icone_app(), 5000)
+
+    def _reabrir(self):
+        self.showNormal()
+        self.raise_()
+        self.activateWindow()
+        if self.bandeja:
+            self.bandeja.hide()
+
+    def _sair_de_vez(self):
+        self._sair = True
+        self.close()
+        if self._sair:  # o fechamento foi cancelado (trabalho em andamento): volta a mostrar a janela
+            self._sair = False
+            self._reabrir()
+
+    def _o_que_fazer_ao_fechar(self):
+        """'bandeja', 'sair' ou None (cancelar). Pergunta, a não ser que a escolha já esteja salva."""
+        if not QSystemTrayIcon.isSystemTrayAvailable():
+            return "sair"
+        acao = config.get("fechar_acao", "perguntar")
+        if acao in ("bandeja", "sair"):
+            return acao
+        caixa = QMessageBox(QMessageBox.Question, tr("Fechar o {app}", app=APP_NOME),
+                            tr("O que você quer fazer?"), parent=self)
+        b_bandeja = caixa.addButton(tr("Minimizar para a bandeja"), QMessageBox.AcceptRole)
+        b_sair = caixa.addButton(tr("Fechar o programa"), QMessageBox.DestructiveRole)
+        caixa.addButton(tr("Cancelar"), QMessageBox.RejectRole)
+        caixa.setDefaultButton(b_bandeja)
+        marca = QCheckBox(tr("Não perguntar novamente"))
+        caixa.setCheckBox(marca)
+        caixa.exec()
+        clicado = caixa.clickedButton()
+        escolha = "bandeja" if clicado is b_bandeja else "sair" if clicado is b_sair else None
+        if escolha and marca.isChecked():
+            config.set("fechar_acao", escolha)  # dá para mudar depois na aba Sobre > Configurações
+        return escolha
+
     def closeEvent(self, evento):
+        if not self._sair:
+            escolha = self._o_que_fazer_ao_fechar()
+            if escolha is None:
+                evento.ignore()
+                return
+            if escolha == "bandeja":
+                evento.ignore()
+                self._para_bandeja()
+                return
         if any(m.ocupado() for m in self.modulos):
             r = QMessageBox.question(self, tr("Trabalho em andamento"),
                                      tr("Ainda tem coisa rodando (download, conversão ou transcrição). Fechar mesmo assim?"))
@@ -155,8 +227,11 @@ class JanelaPrincipal(QMainWindow):
             m.ao_fechar()
         if self._busca and self._busca.isRunning():
             self._busca.wait(3000)
+        if self.bandeja:
+            self.bandeja.hide()
+        self._sair = False
         evento.accept()
-
+        QApplication.quit()  # a janela pode estar escondida na bandeja: não depende mais do "última janela fechada"
 
     def _trocar_idioma(self):
         novo = self.cb_idioma.currentData()
@@ -169,6 +244,7 @@ class JanelaPrincipal(QMainWindow):
         # reabre o app já no idioma novo
         args = sys.argv[1:] if getattr(sys, "frozen", False) else sys.argv
         QProcess.startDetached(sys.executable, args)
+        self._sair = True
         self.close()
 
 
@@ -190,6 +266,7 @@ def main():
     app.setApplicationName(APP_NOME)
     app.setWindowIcon(icone_app())
     app.setStyle("Fusion")
+    app.setQuitOnLastWindowClosed(False)  # com a janela na bandeja o app continua; JanelaPrincipal.closeEvent encerra de verdade
     app.setStyleSheet(QSS)
 
     fator = app.primaryScreen().devicePixelRatio()

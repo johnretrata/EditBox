@@ -384,6 +384,36 @@ TEXTOS = [
     ('Marcar', 'Check', 'Marcar'),
     ('Desmarcar', 'Uncheck', 'Desmarcar'),
     ('Copiar nome', 'Copy name', 'Copiar nombre'),
+    # --- fechar com X, bandeja e velocidade da internet
+    ("Abrir {app}", "Open {app}", "Abrir {app}"),
+    ("Sair", "Quit", "Salir"),
+    ("O {app} continua rodando na bandeja. Clique no ícone para abrir.", "{app} keeps running in the tray. Click the icon to open it.", "{app} sigue funcionando en la bandeja. Haz clic en el ícono para abrirlo."),
+    ("Fechar o {app}", "Close {app}", "Cerrar {app}"),
+    ("O que você quer fazer?", "What would you like to do?", "¿Qué quieres hacer?"),
+    ("Minimizar para a bandeja", "Minimize to the tray", "Minimizar a la bandeja"),
+    ("Fechar o programa", "Close the program", "Cerrar el programa"),
+    ("Cancelar", "Cancel", "Cancelar"),
+    ("Não perguntar novamente", "Don't ask again", "No volver a preguntar"),
+    ("Perguntar sempre", "Always ask", "Preguntar siempre"),
+    ("Ao clicar no X da janela:", "When clicking the window's X:", "Al hacer clic en la X de la ventana:"),
+    ("Configurações", "Settings", "Configuración"),
+    ("<b>Velocidade da internet</b>", "<b>Internet speed</b>", "<b>Velocidad de internet</b>"),
+    ("Usar o padrão do programa (sem limite)", "Use the program default (no limit)", "Usar el valor predeterminado del programa (sin límite)"),
+    ("sem limite", "no limit", "sin límite"),
+    ("Velocidade mínima:", "Minimum speed:", "Velocidad mínima:"),
+    ("Máxima:", "Maximum:", "Máxima:"),
+    ("Se a velocidade cair abaixo disso, o download é reiniciado (só no Baixar vídeo e no Transcrever).",
+     "If the speed drops below this, the download is restarted (Download video and Transcribe only).",
+     "Si la velocidad baja de esto, la descarga se reinicia (solo en Descargar video y Transcribir)."),
+    ("O download nunca passa dessa velocidade (vídeos e Google Drive).",
+     "Downloads never go faster than this (videos and Google Drive).",
+     "La descarga nunca supera esta velocidad (videos y Google Drive)."),
+    ("A velocidade máxima vale para os downloads de vídeo e do Google Drive. A mínima não existe de verdade "
+     "nos downloads: se a conexão cair abaixo dela, o download de vídeo é reiniciado (não vale para o Drive).",
+     "The maximum speed applies to video and Google Drive downloads. A true minimum doesn't exist for downloads: "
+     "if the connection drops below it, the video download is restarted (not applied to Drive).",
+     "La velocidad máxima vale para las descargas de video y de Google Drive. Un mínimo real no existe en las descargas: "
+     "si la conexión baja de él, la descarga de video se reinicia (no vale para Drive)."),
 ]
 
 EN = {pt: en for pt, en, _ in TEXTOS}

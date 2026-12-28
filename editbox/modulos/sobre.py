@@ -6,7 +6,7 @@ from urllib.parse import quote
 from PySide6.QtCore import Qt, QUrl
 from PySide6.QtGui import QDesktopServices, QGuiApplication
 from PySide6.QtWidgets import (
-    QCheckBox, QComboBox, QHBoxLayout, QLabel, QLineEdit, QPlainTextEdit, QPushButton, QVBoxLayout,
+    QCheckBox, QComboBox, QDoubleSpinBox, QHBoxLayout, QLabel, QLineEdit, QPlainTextEdit, QPushButton, QVBoxLayout,
 )
 
 from .. import (
@@ -74,6 +74,8 @@ class Sobre(Modulo):
         topo.addLayout(col_atu)
         self.layout_raiz.addWidget(cartao(topo))
 
+        self.layout_raiz.addWidget(cartao(self._configuracoes()))
+
         # --- apoio
         if tem_apoio():
             texto = QLabel("<b>☕ " + tr("Apoie o projeto") + "</b><br><span style='color:#9aa3b2'>"
@@ -136,6 +138,65 @@ class Sobre(Modulo):
         col.addWidget(self.lb_status)
         self.layout_raiz.addWidget(cartao(col), 1)
         self._atualizar()
+
+    # ----------------------------------------------------- configurações
+    def _configuracoes(self):
+        # ao clicar no X
+        self.cb_fechar = QComboBox()
+        for chave, texto in (("perguntar", tr("Perguntar sempre")), ("bandeja", tr("Minimizar para a bandeja")),
+                             ("sair", tr("Fechar o programa"))):
+            self.cb_fechar.addItem(texto, chave)
+        self.cb_fechar.setCurrentIndex(max(0, self.cb_fechar.findData(config.get("fechar_acao", "perguntar"))))
+        self.cb_fechar.currentIndexChanged.connect(lambda _: config.set("fechar_acao", self.cb_fechar.currentData()))
+        linha_fechar = QHBoxLayout()
+        linha_fechar.addWidget(QLabel(tr("Ao clicar no X da janela:")))
+        linha_fechar.addWidget(self.cb_fechar)
+        linha_fechar.addStretch()
+
+        # velocidade da internet
+        def caixa(chave):
+            sp = QDoubleSpinBox()
+            sp.setRange(0, 1000)
+            sp.setDecimals(1)
+            sp.setSingleStep(0.5)
+            sp.setSuffix(" MB/s")
+            sp.setSpecialValueText(tr("sem limite"))
+            sp.setValue(float(config.get(chave, 0) or 0))
+            sp.valueChanged.connect(lambda v: config.set(chave, float(v)))
+            return sp
+        self.sp_min, self.sp_max = caixa("velocidade_min"), caixa("velocidade_max")
+        self.ck_vel_padrao = QCheckBox(tr("Usar o padrão do programa (sem limite)"))
+        self.ck_vel_padrao.setChecked(bool(config.get("velocidade_padrao", True)))
+        self.ck_vel_padrao.toggled.connect(self._velocidade_padrao)
+        self.ck_vel_padrao.toggled.connect(lambda v: config.set("velocidade_padrao", v))
+        self.sp_min.setToolTip(tr("Se a velocidade cair abaixo disso, o download é reiniciado (só no Baixar vídeo e no Transcrever)."))
+        self.sp_max.setToolTip(tr("O download nunca passa dessa velocidade (vídeos e Google Drive)."))
+        linha_vel = QHBoxLayout()
+        linha_vel.addWidget(QLabel(tr("Velocidade mínima:")))
+        linha_vel.addWidget(self.sp_min)
+        linha_vel.addSpacing(12)
+        linha_vel.addWidget(QLabel(tr("Máxima:")))
+        linha_vel.addWidget(self.sp_max)
+        linha_vel.addStretch()
+        nota = QLabel(tr("A velocidade máxima vale para os downloads de vídeo e do Google Drive. A mínima não existe de verdade "
+                         "nos downloads: se a conexão cair abaixo dela, o download de vídeo é reiniciado (não vale para o Drive)."))
+        nota.setObjectName("rotulo")
+        nota.setWordWrap(True)
+        self._velocidade_padrao(self.ck_vel_padrao.isChecked())
+
+        col = QVBoxLayout()
+        col.setSpacing(8)
+        col.addWidget(QLabel("<b>⚙ " + tr("Configurações") + "</b>"))
+        col.addLayout(linha_fechar)
+        col.addWidget(QLabel(tr("<b>Velocidade da internet</b>")))
+        col.addWidget(self.ck_vel_padrao)
+        col.addLayout(linha_vel)
+        col.addWidget(nota)
+        return col
+
+    def _velocidade_padrao(self, padrao):
+        self.sp_min.setEnabled(not padrao)
+        self.sp_max.setEnabled(not padrao)
 
     # ------------------------------------------------------- atualizações
     def buscar_atualizacao(self):
